@@ -6,7 +6,6 @@ import numpy as np
 import fire
 import torch
 import transformers
-from datasets import load_dataset, concatenate_datasets
 from transformers import EarlyStoppingCallback, AutoConfig
 from typing import TYPE_CHECKING, Any, Dict, List, NamedTuple, Optional, Sequence, Tuple, Union
 from dataclasses import dataclass
@@ -20,11 +19,9 @@ import transformers
 from torch.optim.lr_scheduler import LambdaLR
 import json
 import torch.nn as nn
-import bitsandbytes as bnb
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from data import D3Dataset, SFTData, SidSFTDataset, SidItemFeatDataset, FusionSeqRecDataset, PreferenceSFTDataset, UserPreference2sidSFTDataset, TitleHistory2SidSFTDataset
 import random
-from datasets import Dataset as HFDataset
 from torch.utils.data import ConcatDataset
 
 
@@ -115,6 +112,8 @@ def train(
     sid_index_path: str = "",
     item_meta_path: str = "",
 ):
+    from datasets import Dataset as HFDataset
+
     set_seed(seed)
     os.environ['WANDB_PROJECT'] = wandb_project
     category_dict = {"Industrial_and_Scientific": "industrial and scientific items", "Office_Products": "office products", "Toys_and_Games": "toys and games", "Sports": "sports and outdoors", "Books": "books"}

@@ -42,12 +42,29 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def verify_model(folder):
+def verify_model(folder, expected_sha=WEIGHTS):
     missing = [name for name in FILES if not (folder / name).is_file()]
-    if missing or digest(folder / "model.safetensors") != WEIGHTS:
-        raise ValueError(
-            f"Expected the published Industrial checkpoint in {folder}. Missing files: {missing}"
-        )
+    if missing:
+        raise ValueError(f"Incomplete model in {folder}. Missing files: {missing}")
+    if digest(folder / "model.safetensors") != expected_sha:
+        raise ValueError(f"Checkpoint SHA-256 mismatch in {folder}")
+
+
+def model_identity(folder):
+    marker = folder / "lingxi_training.json"
+    if not marker.is_file():
+        verify_model(folder)
+        return {"model_revision": REVISION}
+    trained = json.loads(marker.read_text())
+    weight_sha = trained["checkpoint_sha256"]
+    verify_model(folder, weight_sha)
+    return {
+        "model_revision": f"lingxirec-sft-{weight_sha}",
+        "base_model": trained["base_id"],
+        "base_revision": trained["base_revision"],
+        "training_selected_step": trained["selected_step"],
+        "training_smoke": trained["smoke"],
+    }
 
 
 def fetch():
@@ -191,7 +208,7 @@ def tally(rows, predictions, catalog, train_frequency, transitions, beams):
     }
 
 
-def score(split, predictions_path, beams):
+def score(split, predictions_path, beams, identity=None):
     catalog = load_catalog()
     splits = {name: read_split(name, catalog) for name in ("train", "valid", "test")}
     counts, transitions = train_counts(splits["train"])
@@ -200,7 +217,7 @@ def score(split, predictions_path, beams):
     return {
         "split": split,
         "source_commit": UPSTREAM,
-        "model_revision": REVISION,
+        **({"model_revision": REVISION} if identity is None else identity),
         "split_rows": {name: len(rows) for name, rows in splits.items()},
         "split_sha256": {name: digest(split_path(name)) for name in splits},
         "catalog_sha256": digest(info_path()),
@@ -253,15 +270,17 @@ def main():
     if args.command == "fetch":
         fetch()
         return
-    out = args.out or ROOT / "runs" / f"industrial-{args.split}"
+    identity = model_identity(args.model) if args.command == "run" else None
+    prefix = "industrial-sft" if identity and identity["model_revision"] != REVISION else "industrial"
+    out = args.out or ROOT / "runs" / f"{prefix}-{args.split}"
     out.mkdir(parents=True, exist_ok=True)
     preds = out / "predictions.json"
+    provenance = out / "predictions-model.json"
     with FileLock(str(out / ".industrial.lock"), timeout=0), tempfile.TemporaryDirectory(dir=out) as scratch:
         staged = Path(scratch) / preds.name
         if args.command == "run":
             from evaluate import main as generate
 
-            verify_model(args.model)
             generate(
                 base_model=str(args.model),
                 info_file=str(info_path()),
@@ -274,13 +293,26 @@ def main():
                 length_penalty=0.0,
             )
         source = staged if args.command == "run" else preds
-        result = score(args.split, source, args.beams)
+        stored = None
+        if args.command == "score" and provenance.is_file():
+            stored = json.loads(provenance.read_text())
+            identity = stored["model"]
+        result = score(args.split, source, args.beams, identity)
+        if stored and result["predictions_sha256"] != stored["predictions_sha256"]:
+            raise ValueError("Saved predictions do not match their model attribution")
         if args.verify_upstream:
             result["upstream_calc"] = verify_upstream(source, result)
         summary = Path(scratch) / "metrics.json"
         summary.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf8")
         if args.command == "run":
+            origin = Path(scratch) / provenance.name
+            origin.write_text(
+                json.dumps({"model": identity, "predictions_sha256": result["predictions_sha256"]}, indent=2)
+                + "\n",
+                encoding="utf8",
+            )
             staged.replace(preds)
+            origin.replace(provenance)
         summary.replace(out / "metrics.json")
     print(json.dumps(result["actual_item"], indent=2))
 

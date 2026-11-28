@@ -14,3 +14,5 @@
 模型每次从全目录生成 50 个语义 ID。目录中有 15 个语义 ID 由多件商品共用。我们按训练期热度为每个 ID 选一件商品，再与该样本中用户交互的下一件商品核对。Top 10 中有 81 次猜中了语义 ID，却选中了同码的另一件商品。[评测代码](industrial.py) · [约束解码](LogitProcessor.py) · [准备固定版本数据](prepare_data.py)
 
 本项目基于 Xiaoyu Kong 等作者的 MiniOneRec。上游提供模型、SID 构建、SFT 与 GRPO 训练代码及原版计分器。此仓库以提交 `0cbd94d` 的代码快照为起点，数据与权重按固定版本另行获取。[上游原始说明](README.upstream.md) · [上游提交和完整历史](https://github.com/AkaliKong/MiniOneRec/commit/0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1) · [代码许可证](LICENSE)
+
+独立训练入口可从通用 Qwen2.5-1.5B-Instruct 开始，在 79,834 条监督样本上微调全部参数，并用同一套商品级指标对照作者权重。[训练设计与复现命令](docs/industrial-sft.md)

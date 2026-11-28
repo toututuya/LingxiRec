@@ -403,21 +403,14 @@ class SidSFTDataset(CSVBaseDataset):
         self.get_inputs()
 
     def get_history(self, row):
-        row['history_item_sid'] = eval(row['history_item_sid'])
-        L = len(row['history_item_sid']) 
-        history = ""
-        history_str = ", ".join(row["history_item_sid"])
-        for i in range(L):
-            if i == 0:
-                history += row['history_item_sid'][i]
-            else:
-                history += ", " + row['history_item_sid'][i]      
+        sids = ast.literal_eval(row['history_item_sid'])
+        history = ", ".join(sids)
         target_item = str(row['item_sid'])
         target_item_sid = row["item_sid"]
-        last_history_item_sid = row['history_item_sid'][-1] if row['history_item_sid'] else None
+        last_history_item_sid = sids[-1] if sids else None
         return {"input": f"The user has interacted with items {history} in chronological order. Can you predict the next possible item that the user may expect?",
                 "output": target_item + "\n",
-                "history_str": history_str,
+                "history_str": history,
                 "dedup": target_item_sid == last_history_item_sid}
     
     def pre(self, idx):
