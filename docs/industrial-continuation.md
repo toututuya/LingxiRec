@@ -13,12 +13,13 @@
 
 ## 复现
 
-先按原 SFT 文档与公开权重复测文档准备数据、原 SFT 检查点和两组参照预测。Atlas 运行环境为 PyTorch 2.7.1、Transformers 4.57.1、PEFT 0.20.0 和 NumPy。输出检查点保留标准 Qwen 结构，共享输入输出嵌入，推理继续使用原来的工业品评测入口。[已有参照预测](../README.zh-CN.md) · [原 SFT 训练](industrial-sft.md)
+先按原 SFT 文档与公开权重复测文档准备数据、原 SFT 检查点和两组参照预测。Atlas 运行环境为 PyTorch 2.7.1、Transformers 4.57.1、PEFT 0.20.0 和 NumPy。输出检查点保留标准 Qwen 结构，共享输入输出嵌入，推理继续使用原来的工业品评测入口。报告另按目标真实商品是否出现在该请求可见的最多 10 件历史商品中统计命中，以便解释转移分支的作用。[已有参照预测](../README.zh-CN.md) · [原 SFT 训练](industrial-sft.md)
 
 ```bash
 export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 export OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4
+python -m pip install peft==0.20.0
 python -m unittest -v tests.test_sid_sft tests.test_industrial_neighborhood
 python train_sid_sft.py --smoke
 python train_sid_sft.py --resume

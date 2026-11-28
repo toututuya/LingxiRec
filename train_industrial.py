@@ -11,7 +11,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 from filelock import FileLock
-from industrial import ROOT, digest
+from industrial import ROOT, digest, write_json
 from industrial_training_data import (
     BASE,
     BASE_ID,
@@ -32,13 +32,6 @@ from transformers import (
     set_seed,
 )
 from transformers.trainer_utils import get_last_checkpoint
-
-
-def write_json(path, obj):
-    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, encoding="utf8", delete=False) as handle:
-        json.dump(obj, handle, indent=2, allow_nan=False)
-        handle.write("\n")
-    Path(handle.name).replace(path)
 
 
 def response_loss(model, inputs, token_count=None):

@@ -3,7 +3,7 @@ from collections import Counter
 from types import SimpleNamespace
 
 import numpy as np
-from industrial_hybrid import choose, ranks_to_positions, target_arrays
+from industrial_hybrid import choose, history_results, ranks_to_positions, target_arrays
 from industrial_neighborhood import (
     PurchaseNeighborhood,
     ease_coefficients,
@@ -14,6 +14,13 @@ from industrial_neighborhood import (
 
 
 class IndustrialNeighborhoodTests(unittest.TestCase):
+    def test_repeat_slice_uses_actual_item_and_keeps_misses(self):
+        rows = [{"item_id": i, "history_item_id": "[1, 2]"} for i in (1, 4, 2)]
+        result = history_results(rows, {"m": {"actual_item": [0, 1, 2]}})
+        self.assertEqual(result["item_in_visible_history"]["requests"], 2)
+        self.assertEqual(result["item_in_visible_history"]["actual_item_at_10"]["m"]["hr"], 0.5)
+        self.assertEqual(result["item_outside_visible_history"]["actual_item_at_10"]["m"]["hits"], 1)
+
     def test_ease_equals_ridge_per_item_with_zero_diagonal(self):
         users = [{0, 1}, {0, 1, 2}, {1, 2}, {2, 3}, {1, 3}]
         x = np.array([[int(i in items) for i in range(4)] for items in users])

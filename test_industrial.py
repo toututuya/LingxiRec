@@ -1,10 +1,14 @@
 """Item-level scoring regressions on a catalog with two products sharing a generated SID."""
 
+import json
 import math
+import tempfile
 import unittest
 from collections import Counter
+from pathlib import Path
+from unittest.mock import patch
 
-from industrial import tally, train_counts
+from industrial import score, tally, train_counts
 
 
 class IndustrialScoringTest(unittest.TestCase):
@@ -37,6 +41,19 @@ class IndustrialScoringTest(unittest.TestCase):
         self.assertEqual(result["duplicate_slots"], 1)
         self.assertEqual(result["sid_hits_lost_to_item_resolution_at_beam_width"], 1)
         self.assertEqual(result["train_popularity_item"]["3"]["hits"], 2)
+
+    def test_validation_selection_does_not_read_heldout_requests(self):
+        with tempfile.TemporaryDirectory() as temp:
+            predictions = Path(temp) / "predictions.json"
+            predictions.write_text(json.dumps(self.predictions), encoding="utf8")
+            with (
+                patch("industrial.load_catalog", return_value=self.catalog),
+                patch("industrial.read_split", return_value=self.rows) as read,
+                patch("industrial.digest", return_value="fixture"),
+            ):
+                result = score("valid", predictions, 3, isolate_validation=True)
+        self.assertEqual([call.args[0] for call in read.call_args_list], ["train", "valid"])
+        self.assertEqual(set(result["split_sha256"]), {"train", "valid"})
 
     def test_split_order_and_denominator(self):
         for wrong in [self.predictions[::-1], self.predictions[:1]]:

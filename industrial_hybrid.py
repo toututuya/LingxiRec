@@ -1,6 +1,7 @@
 """Fit train-only SID neighborhoods, freeze fusion on validation, then score the held-out requests."""
 
 import argparse
+import ast
 import json
 import tempfile
 import time
@@ -23,10 +24,10 @@ from industrial import (
     tally,
     train_counts,
     verify_upstream,
+    write_json,
 )
 from industrial_neighborhood import PurchaseNeighborhood, fuse, weight_grid
 from prepare_data import FILES
-from train_industrial import write_json
 
 RUNS = ROOT / "runs"
 OUT = RUNS / "industrial-hybrid"
@@ -150,6 +151,28 @@ def generator_revision():
     ):
         raise ValueError("Expected the formal independent SID continuation")
     return "lingxirec-sid_sft-" + trained["checkpoint_sha256"], trained["parent_sft_sha256"]
+
+
+def history_results(rows, positions):
+    seen = np.array(
+        [
+            int(row["item_id"]) in {int(item) for item in ast.literal_eval(row["history_item_id"])}
+            for row in rows
+        ]
+    )
+    result = {}
+    for group, mask in (("item_in_visible_history", seen), ("item_outside_visible_history", ~seen)):
+        count = int(mask.sum())
+        result[group] = {
+            "requests": count,
+            "actual_item_at_10": {
+                label: metrics(np.asarray(ranks["actual_item"])[mask].tolist(), [10])["10"]
+                for label, ranks in positions.items()
+            }
+            if count
+            else {},
+        }
+    return result
 
 
 def choose(grid):
@@ -313,6 +336,7 @@ def select_or_test(split, cfg, out):
         "catalog_sha256": digest(info_path()),
         "models": results,
         "paired_comparisons": comparisons,
+        "history_slices": history_results(rows, positions),
     }
     write_json(out / "test-summary.json", result)
     print(json.dumps({k: v["actual_item"]["10"] for k, v in results.items()}), flush=True)
