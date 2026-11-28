@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+/.venv-sid/
+/outputs/sid/
+/data/Amazon/
+/ts_rec_data/
+/runs/
+/.venv/
+/output_dir/
+/wandb/
+*.safetensors
+*.pt
+*.pth
+.env
+.env.*
