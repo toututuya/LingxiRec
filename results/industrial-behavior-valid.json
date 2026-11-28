@@ -1,0 +1,139 @@
+{
+  "split": "valid",
+  "validation_sha256": "12bbb02bced0bd754a8b4e0f9ca4086416e30d12b0b73a2c95e7b195dd67385a",
+  "training_sources": {
+    "train/Industrial_and_Scientific_5_2016-10-2018-11.csv": "da5f2af4f5047e18023dd4792f65a48bd7c8eab90447dd682fb48ca255d25f8c",
+    "info/Industrial_and_Scientific_5_2016-10-2018-11.txt": "bdc51fd9636e361db095c84de4e2650b3dd9606812c92e7a01f3b77c5c1a84f7",
+    "index/Industrial_and_Scientific.index.json": "53f1aefbe8b8aa774326c122606c6525300c5a325e7b78817739d465aeb335f8"
+  },
+  "fit_sha256": "ef1dcb27126cf822dded8a952844e1642ec943e3610308604c5eb577d40677be",
+  "config": {
+    "seed": 42,
+    "catalog_candidates_per_source": 50,
+    "history_decay": 0.7,
+    "transition_prior_count": 8.0,
+    "ease_l2": 50.0,
+    "rrf_offset": 10.0,
+    "weight_grid_denominator": 4,
+    "selection_metric": "validation actual_item NDCG@10",
+    "tie_break": [
+      "actual_item HR@10",
+      "generator weight",
+      "transition weight"
+    ],
+    "bootstrap_replicates": 2000
+  },
+  "groups": {
+    "all": {
+      "requests": 4532,
+      "actual_item_at_10": {
+        "transition": {
+          "hits": 661,
+          "hr": 0.14585172109443953,
+          "ndcg": 0.1096583988014986
+        },
+        "train_last_item_transition": {
+          "hits": 631,
+          "hr": 0.13923212709620478,
+          "ndcg": 0.11021964702257199
+        },
+        "train_popularity_item": {
+          "hits": 245,
+          "hr": 0.054060017652250665,
+          "ndcg": 0.03859502741153035
+        },
+        "ease": {
+          "hits": 457,
+          "hr": 0.10083848190644307,
+          "ndcg": 0.06506049282267663
+        }
+      },
+      "author_sid_at_10": {
+        "transition": {
+          "hits": 722,
+          "hr": 0.15931156222418358,
+          "ndcg": 0.12266116274099761
+        },
+        "ease": {
+          "hits": 477,
+          "hr": 0.10525154457193292,
+          "ndcg": 0.06754106342308328
+        }
+      }
+    },
+    "item_in_visible_history": {
+      "requests": 236,
+      "actual_item_at_10": {
+        "transition": {
+          "hits": 229,
+          "hr": 0.9703389830508474,
+          "ndcg": 0.9117175051669418
+        },
+        "train_last_item_transition": {
+          "hits": 207,
+          "hr": 0.8771186440677966,
+          "ndcg": 0.8443393981883321
+        },
+        "train_popularity_item": {
+          "hits": 97,
+          "hr": 0.4110169491525424,
+          "ndcg": 0.3431220755773276
+        },
+        "ease": {
+          "hits": 42,
+          "hr": 0.17796610169491525,
+          "ndcg": 0.1256867107912416
+        }
+      },
+      "author_sid_at_10": {
+        "transition": {
+          "hits": 229,
+          "hr": 0.9703389830508474,
+          "ndcg": 0.9117175051669418
+        },
+        "ease": {
+          "hits": 42,
+          "hr": 0.17796610169491525,
+          "ndcg": 0.1256867107912416
+        }
+      }
+    },
+    "item_outside_visible_history": {
+      "requests": 4296,
+      "actual_item_at_10": {
+        "transition": {
+          "hits": 432,
+          "hr": 0.1005586592178771,
+          "ndcg": 0.06559742368458876
+        },
+        "train_last_item_transition": {
+          "hits": 424,
+          "hr": 0.09869646182495345,
+          "ndcg": 0.0698909083644902
+        },
+        "train_popularity_item": {
+          "hits": 148,
+          "hr": 0.03445065176908752,
+          "ndcg": 0.021865887894042417
+        },
+        "ease": {
+          "hits": 415,
+          "hr": 0.09660148975791434,
+          "ndcg": 0.06173000226388209
+        }
+      },
+      "author_sid_at_10": {
+        "transition": {
+          "hits": 493,
+          "hr": 0.11475791433891992,
+          "ndcg": 0.07931449216080141
+        },
+        "ease": {
+          "hits": 435,
+          "hr": 0.10125698324022346,
+          "ndcg": 0.06434684257138742
+        }
+      }
+    }
+  }
+}

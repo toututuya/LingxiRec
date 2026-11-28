@@ -43,7 +43,9 @@ def digest(path):
 
 
 def write_json(path, obj):
-    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, encoding="utf8", delete=False) as handle:
+    with tempfile.NamedTemporaryFile(
+        mode="w", dir=path.parent, encoding="utf8", newline="\n", delete=False
+    ) as handle:
         json.dump(obj, handle, indent=2, allow_nan=False)
         handle.write("\n")
     Path(handle.name).replace(path)

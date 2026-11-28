@@ -9,8 +9,9 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
-from compare_industrial import paired_statistics
 from filelock import FileLock
+
+from compare_industrial import paired_statistics
 from industrial import (
     DATA,
     REVISION,
@@ -153,13 +154,18 @@ def generator_revision():
     return "lingxirec-sid_sft-" + trained["checkpoint_sha256"], trained["parent_sft_sha256"]
 
 
-def history_results(rows, positions):
-    seen = np.array(
+def visible_item_mask(rows):
+    return np.array(
         [
             int(row["item_id"]) in {int(item) for item in ast.literal_eval(row["history_item_id"])}
             for row in rows
-        ]
+        ],
+        dtype=bool,
     )
+
+
+def history_results(rows, positions):
+    seen = visible_item_mask(rows)
     result = {}
     for group, mask in (("item_in_visible_history", seen), ("item_outside_visible_history", ~seen)):
         count = int(mask.sum())
@@ -173,6 +179,62 @@ def history_results(rows, positions):
             else {},
         }
     return result
+
+
+def validate_behavior(cfg, out):
+    memory, fitted = load_memory(cfg, out)
+    catalog = load_catalog()
+    counts = train_counts(read_split("train", catalog))
+    path = split_path("valid")
+    valid_hash = digest(path)
+    if valid_hash != FILES[path.relative_to(DATA).as_posix()]:
+        raise ValueError("Validation requests differ from the pinned split")
+    rows = read_split("valid", catalog)
+    seen = visible_item_mask(rows)
+    groups = {
+        "all": np.arange(len(rows)),
+        "item_in_visible_history": np.flatnonzero(seen),
+        "item_outside_visible_history": np.flatnonzero(~seen),
+    }
+    summaries = {
+        name: {"requests": len(ids), "actual_item_at_10": {}, "author_sid_at_10": {}}
+        for name, ids in groups.items()
+    }
+    k = cfg["catalog_candidates_per_source"]
+    rankings = memory.rank_rows((row["history_sids"] for row in rows), k)
+    for source, ranked in zip(("transition", "ease"), rankings, strict=True):
+        records = [
+            {
+                "input": (
+                    "Can you predict the next possible item the user may expect, "
+                    "given the following chronological interaction history: " + ", ".join(row["history_sids"])
+                ),
+                "output": row["item_sid"],
+                "predict": [memory.sids[sid] for sid in ranking],
+            }
+            for row, ranking in zip(rows, ranked, strict=True)
+        ]
+        for group, ids in groups.items():
+            if not len(ids):
+                continue
+            audit = tally([rows[i] for i in ids], [records[i] for i in ids], catalog, *counts, k)
+            if audit["invalid_slots"] or audit["duplicate_slots"]:
+                raise ValueError(f"Invalid validation ranking for {source}")
+            summary = summaries[group]
+            summary["actual_item_at_10"][source] = audit["actual_item"]["10"]
+            summary["author_sid_at_10"][source] = audit["author_sid"]["10"]
+            for baseline in ("train_last_item_transition", "train_popularity_item"):
+                summary["actual_item_at_10"][baseline] = audit[baseline]["10"]
+    result = {
+        "split": "valid",
+        "validation_sha256": valid_hash,
+        "training_sources": fitted["sources"],
+        "fit_sha256": fitted["weights_sha256"],
+        "config": cfg,
+        "groups": summaries,
+    }
+    write_json(out / "behavior-valid.json", result)
+    print(json.dumps(summaries["all"]), flush=True)
 
 
 def choose(grid):
@@ -344,7 +406,7 @@ def select_or_test(split, cfg, out):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("fit", "select", "test"))
+    parser.add_argument("command", choices=("fit", "validate-behavior", "select", "test"))
     parser.add_argument("--config", type=Path, default=CFG)
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
@@ -353,5 +415,7 @@ if __name__ == "__main__":
     with FileLock(str(args.out / ".hybrid.lock"), timeout=0):
         if args.command == "fit":
             fit(cfg, args.out)
+        elif args.command == "validate-behavior":
+            validate_behavior(cfg, args.out)
         else:
             select_or_test("valid" if args.command == "select" else "test", cfg, args.out)

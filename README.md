@@ -16,4 +16,6 @@ LingxiRec 在 Amazon Industrial 上复测 MiniOneRec 作者的公开检查点，
 
 本项目基于 Xiaoyu Kong 等作者的 MiniOneRec。上游提供模型、SID 构建、SFT 与 GRPO 训练代码及原版计分器。此仓库以提交 `0cbd94d` 的代码快照为起点，数据与权重按固定版本另行获取。[上游原始说明](README.upstream.md) · [上游提交和完整历史](https://github.com/AkaliKong/MiniOneRec/commit/0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1) · [代码许可证](LICENSE)
 
-SFT 沿用作者的三个监督任务，使用 79,834 条样本，更新 15.44 亿个参数。GRPO 按每条训练交互的实际下一商品给奖励，在线采样 290,072 个候选，用 LoRA 更新最后一层 MLP 输出投影。两阶段均按验证集选检查点。数据准备脚本、配置、指标和复现命令随仓库提供。[SFT 设计与源码差异](docs/industrial-sft.md) · [GRPO 训练和测试](docs/industrial-grpo.md)
+第一轮 SFT 沿用作者的三个监督任务，使用 79,834 条样本，更新 15.44 亿个参数。GRPO 按每条训练交互的实际下一商品给奖励，在线采样 290,072 个候选，用 LoRA 更新最后一层 MLP 输出投影。两阶段均按验证集选检查点。[SFT 设计与源码差异](docs/industrial-sft.md) · [GRPO 训练和测试](docs/industrial-grpo.md)
+
+第二轮从独立 SFT 检查点继续训练，并评估使用近期购买历史的行为模型。在同一批 4,532 条验证交互上，定向转移比一阶转移多命中 30 个真实商品，NDCG@10 从 0.11022 变为 0.10966。报告提供 CPU 复现命令、分组结果和生成器的验证选择规则。[第二轮实验报告](docs/industrial-continuation.md)
