@@ -4,7 +4,9 @@
 
 LingxiRec 以作者的 `0cbd94d` 代码快照为起点，保留许可证、原始说明和训练代码。作者实现了 RQ-VAE、Qwen 监督微调、GRPO 和基于商品目录的约束生成。我们在 2026-11-28 改造单卡推理，新增训练期热门与一阶商品转移对照、商品 ID 评测、预测与源行核对，以及对应测试。本次推理使用作者发布的 Industrial 检查点，模型基座为 Qwen2.5-1.5B-Instruct。[上游源码与历史](https://github.com/AkaliKong/MiniOneRec/tree/0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1) · [公开权重](https://huggingface.co/kkknight/MiniOneRec/tree/365a03fc6601ed36abd69cc9a0a59025a3d31cdc/Industrial_ckpt) · [Apache-2.0 代码许可证](LICENSE)
 
-## 完整测试结果
+本页记录作者公开检查点的复测。灵犀推荐随后从通用 Qwen 完成了单卡 SFT 和一轮 GRPO。三组模型在完全相同的请求上评测，真实商品 Top 10 命中分别为作者权重 633、独立 SFT 338、独立 SFT 加 GRPO 336。[独立训练、源码差异及配对对照](docs/industrial-grpo.md)
+
+## 作者公开检查点的完整测试结果
 
 在 Atlas 的单张 RTX 5090 上跑完全部 4,533 个测试样本。生成阶段 567 个批次共 18 分 37 秒。作者原版 `calc.py` 与本分支在 K = 1、3、5、10、20、50 上的 SID 口径 HR、NDCG 均在其输出精度内一致。逐项扫描 226,650 个预测位置，无效 SID 和单次推荐列表内的重复 SID 均为 0。[完整指标、分片哈希及原版计分结果](results/industrial-test.json)
 
