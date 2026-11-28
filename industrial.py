@@ -59,11 +59,11 @@ def model_identity(folder):
     weight_sha = trained["checkpoint_sha256"]
     verify_model(folder, weight_sha)
     stage = trained.get("training_stage", "sft")
-    if stage not in {"sft", "grpo"}:
+    if stage not in {"sft", "grpo", "sid_sft"}:
         raise ValueError(f"Unknown training stage {stage}")
     return {
         "model_revision": f"lingxirec-{stage}-{weight_sha}",
-        **({"parent_sft_sha256": trained["parent_sft_sha256"]} if stage == "grpo" else {}),
+        **({"parent_sft_sha256": trained["parent_sft_sha256"]} if stage in {"grpo", "sid_sft"} else {}),
         "base_model": trained["base_id"],
         "base_revision": trained["base_revision"],
         "training_selected_step": trained["selected_step"],
@@ -217,9 +217,12 @@ def tally(rows, predictions, catalog, train_frequency, transitions, beams, *, in
     }
 
 
-def score(split, predictions_path, beams, identity=None):
+def score(split, predictions_path, beams, identity=None, *, isolate_validation=False):
+    if isolate_validation and split != "valid":
+        raise ValueError("Validation isolation requires the valid split")
     catalog = load_catalog()
-    splits = {name: read_split(name, catalog) for name in ("train", "valid", "test")}
+    names = ("train", "valid") if isolate_validation else ("train", "valid", "test")
+    splits = {name: read_split(name, catalog) for name in names}
     counts, transitions = train_counts(splits["train"])
     predictions = json.loads(predictions_path.read_text(encoding="utf8"))
     result = tally(splits[split], predictions, catalog, counts, transitions, beams)
@@ -272,6 +275,7 @@ def main():
         p.add_argument("--out", type=Path, help="Directory for predictions.json and metrics.json")
         p.add_argument("--beams", type=int, default=50, choices=CUTOFFS)
         p.add_argument("--verify-upstream", action="store_true", help="Cross-check SID metrics with calc.py")
+        p.add_argument("--isolate-validation", action="store_true", help="Read only train and valid during selection")
         if command == "run":
             p.add_argument("--batch-size", type=int, default=8)
             p.add_argument("--model", type=Path, default=MODEL)
@@ -282,7 +286,7 @@ def main():
     identity = model_identity(args.model) if args.command == "run" else None
     prefix = "industrial"
     if identity and identity["model_revision"] != REVISION:
-        prefix += "-grpo" if "parent_sft_sha256" in identity else "-sft"
+        prefix += "-" + identity["model_revision"].split("-")[1].replace("_", "-")
     out = args.out or ROOT / "runs" / f"{prefix}-{args.split}"
     out.mkdir(parents=True, exist_ok=True)
     preds = out / "predictions.json"
@@ -308,7 +312,7 @@ def main():
         if args.command == "score" and provenance.is_file():
             stored = json.loads(provenance.read_text())
             identity = stored["model"]
-        result = score(args.split, source, args.beams, identity)
+        result = score(args.split, source, args.beams, identity, isolate_validation=args.isolate_validation)
         if stored and result["predictions_sha256"] != stored["predictions_sha256"]:
             raise ValueError("Saved predictions do not match their model attribution")
         if args.verify_upstream:
