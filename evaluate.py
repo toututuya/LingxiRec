@@ -1,16 +1,12 @@
 import npu_support
 
-import pandas as pd
 import fire
 import torch
 import json
-import os
-from transformers import GenerationConfig,  AutoTokenizer, BitsAndBytesConfig, AutoModelForCausalLM, LogitsProcessorList, TemperatureLogitsWarper
-from data import  EvalD3Dataset, EvalSidDataset
+from transformers import GenerationConfig, AutoTokenizer, AutoModelForCausalLM, LogitsProcessorList
+from data import EvalSidDataset
 from LogitProcessor import ConstrainedLogitsProcessor
-from accelerate import Accelerator
 import random
-import bitsandbytes as bnb
 
 
 
@@ -52,7 +48,7 @@ def main(
 ):
     random.seed(seed)
     set_seed(seed)
-    os.environ["CUDA_VISIBLE_DEVICES"] = "0"
+    # The caller selects the GPU, including when multiple workers have separate device masks.
     category_dict = {"Industrial_and_Scientific": "industrial and scientific items", "Office_Products": "office products", "Toys_and_Games": "toys and games", "Sports": "sports and outdoors", "Books": "books"}
     category = category_dict[category]
     print(category)
