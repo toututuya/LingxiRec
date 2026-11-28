@@ -58,8 +58,12 @@ def model_identity(folder):
     trained = json.loads(marker.read_text())
     weight_sha = trained["checkpoint_sha256"]
     verify_model(folder, weight_sha)
+    stage = trained.get("training_stage", "sft")
+    if stage not in {"sft", "grpo"}:
+        raise ValueError(f"Unknown training stage {stage}")
     return {
-        "model_revision": f"lingxirec-sft-{weight_sha}",
+        "model_revision": f"lingxirec-{stage}-{weight_sha}",
+        **({"parent_sft_sha256": trained["parent_sft_sha256"]} if stage == "grpo" else {}),
         "base_model": trained["base_id"],
         "base_revision": trained["base_revision"],
         "training_selected_step": trained["selected_step"],
@@ -271,7 +275,9 @@ def main():
         fetch()
         return
     identity = model_identity(args.model) if args.command == "run" else None
-    prefix = "industrial-sft" if identity and identity["model_revision"] != REVISION else "industrial"
+    prefix = "industrial"
+    if identity and identity["model_revision"] != REVISION:
+        prefix += "-grpo" if "parent_sft_sha256" in identity else "-sft"
     out = args.out or ROOT / "runs" / f"{prefix}-{args.split}"
     out.mkdir(parents=True, exist_ok=True)
     preds = out / "predictions.json"

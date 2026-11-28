@@ -1,0 +1,30 @@
+# Amazon Industrial 单轮 GRPO
+
+从本项目完整验证集选出的 SFT 权重开始，用训练交互的下一商品 SID 提供奖励。一次遍历全部 36,259 条训练交互，每条从当前策略独立采样 8 个三 token SID，共 290,072 个候选。验证集有 4,532 条交互。测试集在检查点选定后才进入这一阶段的评测。[SFT 设计](industrial-sft.md) · [固定 GRPO 配置](../config/industrial_grpo.json)
+
+## 组内奖励与训练
+
+使用作者的命中和位置折扣奖励。采样组内按当前策略生成整条 SID 的概率排序，概率相同的候选共享排名。组内命中的候选得 1 分，其余候选按排名领取归一化的负折扣。整个组全未命中时奖励均为 0。保留每一组，用组内奖励的均值和样本标准差计算优势。目标 SID 始终取自当前训练行，候选由模型生成。
+
+这一点影响监督质量。按 Industrial 的 SID 历史建立单值“历史 → 目标”字典时，36,259 条训练样本中有 4,836 条与该字典最终保留的目标不同。再按发布代码的顺序添加验证历史时，这一数字变为 5,117。这里统计的是历史 SID 任务上字典覆盖产生的标签差异。训练实现逐行绑定目标，验证标签只用于计算验证损失。[作者的奖励与映射实现](https://github.com/AkaliKong/MiniOneRec/blob/0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1/rl.py)
+
+每批 64 条历史，每次采样后以固定的采样概率对同一批做两次裁剪策略更新。初始 SFT 始终作为参考，在每个有效 SID 前缀的合法后继上计算当前策略到参考策略的精确 KL，系数 0.01。裁剪阈值 0.2，采样温度 1。第 3 个 SID token 确定商品码，换行和终止符在训练采样中无需决策。部署测试使用作者的完整提示和 50 束解码。
+
+单卡用 LoRA 更新 Qwen 最后一个解码块 MLP 的输出投影，秩 16，缩放系数 32/16。这个投影位于全部注意力 KV 缓存之后，因此可以复用冻结骨干生成的中间张量，重新计算当前策略和参考策略在同一前缀上的概率。单元测试将缓存路径与合并权重后的完整原生 Qwen 前向逐前缀对照，并核对裁剪、精确 KL、全零优势以及可训练参数的梯度。训练后将 LoRA 合并入原生 Hugging Face 检查点，推理和计分沿用同一个程序。[训练实现](../train_industrial_grpo.py) · [采样与目标函数](../industrial_grpo.py) · [回归测试](../tests/test_industrial_grpo.py)
+
+训练中点和终点在完整验证集上计算三枚 SID token 的平均负对数似然，概率在目录合法后继上归一化。从这两个训练检查点中选择较低者，同时保留独立的 SFT 基线。作者发布的脚本采用 8 个进程、每组 16 个束搜索候选、两个 epoch，并包含标题相关辅助任务和参考模型同步。本实验采用一个 epoch、随机采样、固定参考与单层 LoRA，检验这种单卡预算下偏好优化的增量。[作者的运行配置](https://github.com/AkaliKong/MiniOneRec/blob/0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1/rl.sh)
+
+## 复现
+
+先按 SFT 文档生成 `runs/industrial-sft/best/`，再在仓库根目录执行以下命令。
+
+```bash
+export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+python -m unittest -v test_industrial tests.test_prepare_data tests.test_industrial_training tests.test_industrial_grpo
+python train_industrial_grpo.py --smoke
+python train_industrial_grpo.py --resume
+python industrial.py run --split test --batch-size 8 --beams 50 --model runs/industrial-grpo/best --out runs/industrial-grpo-test --verify-upstream
+```
+
+冒烟测试使用固定的 256 条训练历史和 64 条验证历史，单独保存到 `runs/industrial-grpo-smoke/`。正式训练将适配器、优化器、调度器和采样随机数状态保存到 `runs/industrial-grpo/progress.pt`，可从最近保存的整批边界恢复。完整模型位于 `runs/industrial-grpo/best/`，清单记录其父 SFT 权重哈希、选定更新步数和有效奖励组数。
