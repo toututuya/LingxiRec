@@ -149,7 +149,7 @@ def train_counts(rows):
     return frequency, transitions
 
 
-def tally(rows, predictions, catalog, train_frequency, transitions, beams):
+def tally(rows, predictions, catalog, train_frequency, transitions, beams, *, include_positions=False):
     if not rows or len(rows) != len(predictions):
         raise ValueError("Incomplete predictions or mismatched split")
     members = defaultdict(list)
@@ -209,6 +209,11 @@ def tally(rows, predictions, catalog, train_frequency, transitions, beams):
         "actual_item": metrics(item_positions, cutoffs),
         "train_popularity_item": metrics(pop_positions, cutoffs),
         "train_last_item_transition": metrics(transition_positions, cutoffs),
+        **(
+            {"positions": {"author_sid": sid_positions, "actual_item": item_positions}}
+            if include_positions
+            else {}
+        ),
     }
 
 
