@@ -5,7 +5,7 @@ __pycache__/
 /data/Amazon/
 /ts_rec_data/
 /runs/
-/.venv/
+/.venv
 /output_dir/
 /wandb/
 *.safetensors
