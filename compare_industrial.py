@@ -1,9 +1,23 @@
 """Compare fixed Industrial test predictions with a paired bootstrap over users."""
 
+import argparse
 import json
+import tempfile
+from pathlib import Path
 
 import numpy as np
-from industrial import ROOT, digest, info_path, load_catalog, read_split, split_path, tally, train_counts
+from industrial import (
+    MODEL,
+    ROOT,
+    digest,
+    info_path,
+    load_catalog,
+    model_identity,
+    read_split,
+    split_path,
+    tally,
+    train_counts,
+)
 
 RUNS = ROOT / "runs"
 MODELS = {"published": "industrial-test", "sft": "industrial-sft-test", "grpo": "industrial-grpo-test"}
@@ -38,7 +52,54 @@ def paired_statistics(previous, current, users, replicates=REPLICATES, seed=SEED
     return result
 
 
-def compare():
+def audit_checkpoints(models, catalog):
+    import torch
+    from safetensors import safe_open
+    from transformers import AutoTokenizer
+
+    sft, grpo = (RUNS / f"industrial-{name}" / "best" for name in ("sft", "grpo"))
+    sids = sorted(set(catalog.values()))
+    reference_tokens = None
+    for label, folder in (("published", MODEL), ("sft", sft), ("grpo", grpo)):
+        if model_identity(folder)["model_revision"] != models[label]["model_revision"]:
+            raise ValueError(f"Checkpoint and scored predictions differ for {label}")
+        tokenizer = AutoTokenizer.from_pretrained(folder, local_files_only=True)
+        tokens = tokenizer(sids, add_special_tokens=False)["input_ids"]
+        if any(len(row) != 3 for row in tokens) or (
+            reference_tokens is not None and tokens != reference_tokens
+        ):
+            raise ValueError(f"Catalog token IDs differ for {label}")
+        reference_tokens = tokens
+    marker = json.loads((grpo / "lingxi_training.json").read_text())
+    if models["sft"]["model_revision"] != "lingxirec-sft-" + marker["parent_sft_sha256"]:
+        raise ValueError("GRPO parent differs from the scored SFT checkpoint")
+    different = {}
+    with (
+        safe_open(sft / "model.safetensors", framework="pt", device="cpu") as a,
+        safe_open(grpo / "model.safetensors", framework="pt", device="cpu") as b,
+    ):
+        keys = sorted(a.keys())
+        if keys != sorted(b.keys()):
+            raise ValueError("Checkpoint parameter names differ")
+        for key in keys:
+            left, right = a.get_tensor(key), b.get_tensor(key)
+            if left.shape != right.shape or left.dtype != right.dtype:
+                raise ValueError(f"Shape or dtype differs for {key}")
+            if not torch.equal(left, right):
+                different[key] = int((left != right).sum())
+    last = json.loads((grpo / "config.json").read_text())["num_hidden_layers"] - 1
+    if different != {f"model.layers.{last}.mlp.down_proj.weight": marker["probe"]["changed"]}:
+        raise ValueError("Weight changes differ from the trained final projection")
+    return {
+        "stored_parameter_tensors": len(keys),
+        "identical_parameter_tensors": len(keys) - len(different),
+        "changed_elements_by_tensor": different,
+        "catalog_sids_with_identical_tokens": len(sids),
+        "distinct_catalog_token_ids": len({t for row in reference_tokens for t in row}),
+    }
+
+
+def compare(verify_checkpoints=False):
     catalog = load_catalog()
     rows = read_split("test", catalog)
     frequency, transitions = train_counts(read_split("train", catalog))
@@ -80,11 +141,20 @@ def compare():
         "models": models,
         "comparisons": comparisons,
     }
+    if verify_checkpoints:
+        result["checkpoint_audit"] = audit_checkpoints(models, catalog)
     path = RUNS / "industrial-training-comparison.json"
-    path.with_suffix(".new").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
-    path.with_suffix(".new").replace(path)
+    with tempfile.NamedTemporaryFile("w", dir=path.parent, encoding="utf8", delete=False) as stream:
+        stream.write(json.dumps(result, indent=2, allow_nan=False) + "\n")
+    Path(stream.name).replace(path)
     print(path)
 
 
 if __name__ == "__main__":
-    compare()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--verify-checkpoints",
+        action="store_true",
+        help="Verify parameter deltas and the shared SID vocabulary",
+    )
+    compare(parser.parse_args().verify_checkpoints)

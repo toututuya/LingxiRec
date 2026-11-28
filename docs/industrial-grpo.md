@@ -16,6 +16,16 @@
 
 GRPO 的采样和验证在每一步对合法后继重新归一化。正式测试沿用作者的计分方式，先计算全词表对数概率，再遮盖非法后继，并将换行和终止符计入束分数。两阶段和公开检查点均采用同一测试解码器。验证 NLL 记录优化趋势，Top 10 命中由实际解码结果给出。[正式评测入口](../evaluate.py) · [目录约束](../LogitProcessor.py)
 
+## 实测训练结果
+
+单张 RTX 5090 在 407.25 秒内完成初始化、在线采样、1,134 次优化器更新、验证和模型导出。峰值已分配显存 3.54 GiB，可训练 LoRA 参数 167,936 个。290,072 次采样中有 8,596 次生成目标 SID。在 36,259 个组中，2,302 组至少命中一次，2,006 组同时包含命中和未命中，能提供组内偏好信号，占 5.53%。其余组的组内优势为零。平均每 token 的策略到 SFT 参考策略 KL 为 0.25185。[完整训练清单](../results/industrial-grpo-training.json)
+
+| 检查点 | SFT 起点 | GRPO 第 568 步 | GRPO 第 1,134 步 |
+|---|---:|---:|---:|
+| 三枚 SID token 的验证 NLL | 2.5773 | 2.7903 | 2.7633 |
+
+按训练前固定的规则，第 1,134 步在两个 GRPO 检查点中验证损失较低，因此用于正式测试。SFT 起点在这个指标上优于两个 GRPO 检查点。导出权重 SHA-256 为 `99887d8ec2e50f78aaa6010c5913769a6b4b74f3a949ea59b09ceabf85c8be54`。逐张量核对 SFT 和 GRPO 导出权重后，338 个存储张量中 337 个完全一致，差异集中在末层 `model.layers.27.mlp.down_proj.weight` 的 13,098,099 个元素。三个检查点对全部 3,670 个商品 SID 的切词及 560 个目录 token 的编号一致。
+
 ## 复现
 
 先按 SFT 文档生成 `runs/industrial-sft/best/`，再在仓库根目录执行以下命令。
@@ -23,10 +33,11 @@ GRPO 的采样和验证在每一步对合法后继重新归一化。正式测试
 ```bash
 export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
-python -m unittest -v test_industrial tests.test_prepare_data tests.test_industrial_training tests.test_industrial_grpo
+python -m unittest -v test_industrial tests.test_prepare_data tests.test_industrial_training tests.test_industrial_grpo tests.test_industrial_comparison
 python train_industrial_grpo.py --smoke
 python train_industrial_grpo.py --resume
 python industrial.py run --split test --batch-size 8 --beams 50 --model runs/industrial-grpo/best --out runs/industrial-grpo-test --verify-upstream
+python compare_industrial.py --verify-checkpoints
 ```
 
 冒烟测试使用固定的 256 条训练历史和 64 条验证历史，单独保存到 `runs/industrial-grpo-smoke/`。正式训练将适配器、优化器、调度器和采样随机数状态保存到 `runs/industrial-grpo/progress.pt`，可从最近保存的整批边界恢复。完整模型位于 `runs/industrial-grpo/best/`，清单记录其父 SFT 权重哈希、选定更新步数和有效奖励组数。
