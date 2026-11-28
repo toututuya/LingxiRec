@@ -58,6 +58,48 @@ class IndustrialScoringTest(unittest.TestCase):
 
 
 class ConstrainedDecodingTest(unittest.TestCase):
+    def test_serving_beam_scores_ignore_model_specific_generation_defaults(self):
+        import torch
+        from evaluate import generate_sid_beams
+        from transformers import GenerationConfig, LogitsProcessorList, Qwen2Config, Qwen2ForCausalLM
+
+        torch.manual_seed(19)
+        model = Qwen2ForCausalLM(
+            Qwen2Config(
+                vocab_size=24,
+                hidden_size=16,
+                intermediate_size=24,
+                num_hidden_layers=1,
+                num_attention_heads=2,
+                num_key_value_heads=1,
+                eos_token_id=22,
+                pad_token_id=23,
+                tie_word_embeddings=True,
+            )
+        ).eval()
+        ids = torch.tensor([[3, 3, 3]])
+        opts = GenerationConfig(
+            num_beams=3,
+            num_return_sequences=3,
+            length_penalty=0.0,
+            max_new_tokens=2,
+            eos_token_id=22,
+            pad_token_id=23,
+            top_k=None,
+            top_p=None,
+        )
+
+        def generate():
+            return generate_sid_beams(model, ids, torch.ones_like(ids), opts, LogitsProcessorList())
+
+        published = generate()
+        model.generation_config.do_sample = True
+        model.generation_config.repetition_penalty = 1.1
+        model.generation_config.temperature = 0.7
+        fine_tuned = generate()
+        torch.testing.assert_close(fine_tuned.sequences, published.sequences, rtol=0, atol=0)
+        torch.testing.assert_close(fine_tuned.sequences_scores, published.sequences_scores, rtol=0, atol=0)
+
     def test_separate_request_prefixes_and_eos_fallback(self):
         import torch
         from LogitProcessor import ConstrainedLogitsProcessor

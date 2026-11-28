@@ -22,6 +22,15 @@ def get_hash(x):
     x = [str(_) for _ in x]
     return '-'.join(x)
 
+
+def generate_sid_beams(model, input_ids, attention_mask, generation_config, logits_processor):
+    # Native Qwen checkpoints may ship a repetition penalty that changes SID beam scores.
+    return model.generate(
+        input_ids, attention_mask=attention_mask, generation_config=generation_config,
+        use_model_defaults=False, do_sample=False, return_dict_in_generate=True,
+        output_scores=True, logits_processor=logits_processor,
+    )
+
 def set_seed(seed):
     random.seed(seed)
     np.random.seed(seed)
@@ -186,21 +195,11 @@ def main(
             )
             logits_processor = LogitsProcessorList([clp])
 
-            generation_output = model.generate(
+            generation_output = generate_sid_beams(
+                model,
                 torch.tensor(padding_encodings["input_ids"]).to(device),
                 attention_mask=torch.tensor(attention_mask).to(device),
                 generation_config=generation_config,
-                # Passed as a generate() kwarg on purpose. Since transformers
-                # 4.50, values in `generation_config` that equal the *global*
-                # default are overwritten by the model's own generation_config
-                # -- so `do_sample=False` set on the GenerationConfig above is
-                # silently replaced by `do_sample=true` for checkpoints that
-                # ship it (e.g. Qwen2.5-*-Instruct), turning constrained beam
-                # search into sampling and producing invalid SIDs. Only kwargs
-                # take priority over the model defaults.
-                do_sample=False,
-                return_dict_in_generate=True,
-                output_scores=True,
                 logits_processor=logits_processor,
             )
        
