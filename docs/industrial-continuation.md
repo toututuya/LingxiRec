@@ -10,3 +10,23 @@
 - 关联数据只来自训练分片。定向转移统计训练历史中的 SID 到该行下一 SID 的计数，按距末项的距离衰减，以训练期热门和总体重复率平滑。共购模型在训练用户与商品 SID 的二值矩阵上拟合 EASE，岭系数 50。推理时两个分支均只接收当前行的 SID 历史。分支分别从全目录给出 50 个候选，生成器使用与前次相同的原生 50 束解码。[EASE 原文](https://arxiv.org/abs/1905.03375)
 - 用加权倒数排名融合三个列表，每路最多 50 个候选，最终交付 50 个。三个权重以 0.25 为步长且和为 1，共 15 种固定组合。以验证集真实商品 NDCG@10 选权重，同分依次比较真实商品 HR@10、生成器权重、转移权重。分别保留纯生成、最佳纯行为组合以及至少包含一个行为分支的最佳生成融合，再记录全局验证选择。固定这些配置后才打开本轮的测试预测。[融合配置](../config/industrial_hybrid.json)
 - 每个请求只返回一个 SID 对应的一件真实商品，沿用之前的训练期频次规则处理同码，保留全部 4,533 个测试请求。SID 指标由作者原版计分器复核，真实商品和 SID 的差值使用 2,000 次按用户配对的 Bootstrap。官方测试集在上一轮已经测过，本轮只据验证集挑选参数。
+
+## 复现
+
+先按原 SFT 文档与公开权重复测文档准备数据、原 SFT 检查点和两组参照预测。Atlas 运行环境为 PyTorch 2.7.1、Transformers 4.57.1、PEFT 0.20.0 和 NumPy。输出检查点保留标准 Qwen 结构，共享输入输出嵌入，推理继续使用原来的工业品评测入口。[已有参照预测](../README.zh-CN.md) · [原 SFT 训练](industrial-sft.md)
+
+```bash
+export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+export OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4
+python -m unittest -v tests.test_sid_sft tests.test_industrial_neighborhood
+python train_sid_sft.py --smoke
+python train_sid_sft.py --resume
+python industrial_hybrid.py fit
+python industrial.py run --split valid --model runs/industrial-sid-sft/best --isolate-validation --beams 50 --batch-size 8 --verify-upstream
+python industrial_hybrid.py select
+python industrial.py run --split test --model runs/industrial-sid-sft/best --beams 50 --batch-size 8 --verify-upstream
+python industrial_hybrid.py test
+```
+
+训练每个 epoch 保存适配器、商品行、优化器和随机数状态，可以按 epoch 边界恢复。`runs/industrial-hybrid/selection.json` 记录 15 个验证结果和最终选择。测试程序核对训练矩阵、生成器、验证预测和选择记录的身份，再对照作者及独立 SFT 的历史预测。权重、训练矩阵和逐请求列表位于 `runs/` 下。
