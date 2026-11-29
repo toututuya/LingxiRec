@@ -40,7 +40,7 @@ class LastBlockPolicy:
         self.weight = last.mlp.down_proj.weight
         if last.mlp.down_proj.bias is not None:
             raise ValueError("The Qwen2 down projection must be bias-free")
-        self.master_weight = self.weight.detach().float()
+        self.master_weight = self.weight.detach().to(dtype=torch.float32, copy=True)
         self.head = model.lm_head.weight.detach().index_select(0, trie.action_tokens)
         self.a = nn.Parameter(torch.empty(rank, self.weight.shape[1], device=self.weight.device))
         self.b = nn.Parameter(torch.zeros(self.weight.shape[0], rank, device=self.weight.device))

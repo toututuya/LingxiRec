@@ -16,6 +16,22 @@ from lingxirec.rqkmeans.quantize import CONFIG, RESULTS, RUN
 from vendor.minionerec.LogitProcessor import ConstrainedLogitsProcessor
 
 
+def beam_vocabulary(codes, tok):
+    """Build the prefix lookup used by the upstream Qwen constrained logits processor."""
+    pad = tok.eos_token_id
+    suffix = tok.encode("\n", add_special_tokens=False) + [pad]
+    root = tuple(tok.encode("### Response:\n", add_special_tokens=False))
+    if len(root) != 3:
+        raise ValueError("Expected the upstream Qwen response prefix")
+    children = defaultdict(set)
+    for code in codes:
+        path = code + tuple(suffix)
+        for d, token in enumerate(path):
+            children[path[:d] if d else root].add(token)
+    lookup = {prefix: sorted(values) for prefix, values in children.items()}
+    return lookup, root, suffix
+
+
 def sampled_beams(model, prompts, lookup, leaves, suffix, width, pad):
     """Use the author's non-vLLM beam-sampling settings and prefix processor with the new SID catalog."""
     ids, mask = left_pad(prompts, pad, model.device)
@@ -81,16 +97,7 @@ def audit():
     cfg = json.loads(CONFIG.read_text())["grpo"]
     policy = LastBlockPolicy(model, trie, cfg["lora_rank"], cfg["lora_alpha"])
     pad = tok.eos_token_id
-    suffix = tok.encode("\n", add_special_tokens=False) + [pad]
-    root = tuple(tok.encode("### Response:\n", add_special_tokens=False))
-    if len(root) != 3:
-        raise ValueError("Expected the upstream Qwen response prefix")
-    children = defaultdict(set)
-    for code in trie.leaf:
-        path = code + tuple(suffix)
-        for d, token in enumerate(path):
-            children[path[:d] if d else root].add(token)
-    lookup = {prefix: sorted(values) for prefix, values in children.items()}
+    lookup, root, suffix = beam_vocabulary(trie.leaf, tok)
     prompts, targets = requests(folder, "train")
     indices = np.random.default_rng(seed).choice(len(targets), rows, replace=False)
     selected_hash = hashlib.sha256(np.sort(indices).astype("<i8").tobytes()).hexdigest()

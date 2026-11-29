@@ -1,0 +1,21 @@
+{
+  "seed": 42,
+  "group_size": 16,
+  "learning_rate": 0.00001,
+  "prompts_per_batch": 64,
+  "rollout_micro_batch": 8,
+  "score_micro_batch": 4,
+  "lora_rank": 16,
+  "lora_alpha": 32,
+  "updates_per_rollout": 2,
+  "kl_beta": 0.01,
+  "clip_epsilon": 0.2,
+  "advantage_epsilon": 0.0001,
+  "warmup_ratio": 0.03,
+  "max_grad_norm": 0.3,
+  "max_epochs": 2,
+  "validation_checks_per_epoch": 4,
+  "patience_checks": 4,
+  "min_delta": 0.0001,
+  "paired_bootstrap_replicates": 2000
+}
