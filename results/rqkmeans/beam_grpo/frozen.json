@@ -1,0 +1,13 @@
+{
+  "seed": 42,
+  "mapping": "b75c5e8d6c93d73fa1482d3e04f480903e7facf4af141ba492558f383a3ed396",
+  "parent_sha256": "0a69c942ddaced07d30e61b3dce9c0308e9224cb140d3d12962501effbd0185d",
+  "beam_grpo_sha256": "3db97db59e1b5e42b843705779373ed66e883fe8d33d5d83494f025c393e926d",
+  "selected_step": 993,
+  "stage": "beam_grpo",
+  "selection_metric": "full validation product_ndcg10",
+  "min_delta": 0.0001,
+  "decoder_sha256": "814998586814db9350b5660aec9853d9c57c180e0a4df47d2ce386f1e25ff0bb",
+  "config_sha256": "2bd71eef72b4ea107156d8277115d2990735da186c76114d750b5cabfdf47599",
+  "decode_beams": 50
+}

@@ -18,6 +18,8 @@
 
 新码表的消歧版 SFT 在第 4 轮达到最佳验证商品 NDCG@10（0.11234），完成第 7 轮后早停。四个生成模型用同一解码器重新评测全部 4,533 个测试请求。新 SFT 的真实商品 Top 10 命中 **649** 次（14.32%，NDCG@10 0.10068），相同父模型加 GRPO 后命中 **616** 次（13.59%，0.09870）。作者公开检查点和原 SID 最佳 SFT 分别命中 638、644 次。作者检查点的商品 NDCG@10 为 0.10094。[六种方法的正式对照](docs/rqkmeans/final_report.md) · [SFT 逐轮曲线](docs/rqkmeans/sft_convergence.md) · [GRPO 为何没有改善](docs/rqkmeans/grpo_analysis.md)
 
+后续用同一 seed 42 的 SFT 训练了 16 束采样 GRPO。最佳 RL 验证商品 NDCG@10 为 0.114078，原生 SFT 为 0.112338。冻结后完整测试的真实商品命中@10 为 RL 662 次、SFT 649 次，商品 NDCG@10 分别为 0.103508、0.100680。验证选模采用束采样 GRPO。[完整训练、配对差值与区间](docs/rqkmeans/beam_grpo_results.md)
+
 [本轮复现命令](docs/rqkmeans/reproduce.md) · [OneRec 与 MiniOneRec 的方法差异](docs/rqkmeans/upstream_research.md)
 
 ## 一次购买历史怎样变成商品推荐

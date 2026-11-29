@@ -9,3 +9,5 @@
 - 在打开本轮测试标签前冻结最优 RL 检查点和采用决定。与既有冻结 SFT 在同一批 4,533 个公开测试请求上比较，报告真实商品指标、配对变化及按用户重采样的区间。这个公开测试集参与过此前开发。本轮只使用一个训练种子，不估计训练随机性的方差。
 
 [训练配置](../../configs/rqkmeans_beam_grpo.json) · [上轮候选生成诊断](grpo_analysis.md) · [作者训练入口](https://github.com/AkaliKong/MiniOneRec/blob/0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1/rl.sh)
+
+[本次已完成的训练与测试结果](beam_grpo_results.md)
