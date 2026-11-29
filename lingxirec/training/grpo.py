@@ -67,7 +67,7 @@ def update_batch(policy, batch, cfg, optimizer, scheduler, rng, pad):
         correct, rewards, advantages = group_rewards(leaves, targets, old, cfg["advantage_epsilon"])
         edges = policy.trie.transitions[states]
         reference = log_distribution(policy.logits(residual, activation, policy.weight), edges)
-    drift = clipped = norm = 0.0
+    drift = clipped = norm = objective = 0.0
     for _ in range(cfg["updates_per_rollout"]):
         optimizer.zero_grad(set_to_none=True)
         logps = log_distribution(policy.logits(residual, activation, policy.merged()), edges)
@@ -87,6 +87,7 @@ def update_batch(policy, batch, cfg, optimizer, scheduler, rng, pad):
         )
         optimizer.step()
         scheduler.step()
+        objective += float(loss.detach())
         drift += float(kl)
         clipped += float(fraction)
         norm += float(grad)
@@ -101,6 +102,8 @@ def update_batch(policy, batch, cfg, optimizer, scheduler, rng, pad):
         "groups_with_hit": int(correct.any(1).sum()),
         "distinct_completions_within_groups": int((ordered[:, 1:] != ordered[:, :-1]).sum()) + n,
         "kl_prompt_sum": drift * n / updates,
+        "objective_prompt_sum": objective * n / updates,
+        "reward_completion_sum": float(rewards.sum()),
         "clipped_prompt_sum": clipped * n / updates,
         "grad_prompt_sum": norm * n / updates,
     }

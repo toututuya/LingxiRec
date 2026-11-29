@@ -190,6 +190,8 @@ def train(seed, smoke):
             raise ValueError("Checkpoint/catalog mismatch")
         resume(state, params, opt, sched)
         history, offset, totals = state["history"], state["offset"], state["totals"]
+        if history and offset == 0 and not (out / f"epoch_{len(history)}.pt").exists():
+            os.link(progress, out / f"epoch_{len(history)}.pt")
         del state
 
     def save(offset, totals):

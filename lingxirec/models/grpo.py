@@ -10,8 +10,9 @@ from torch.nn import functional as F
 class CatalogTrie:
     def __init__(self, sequences, device):
         unique = sorted({tuple(s) for s in sequences})
-        if not unique or any(len(s) != 3 for s in unique):
-            raise ValueError("Expected a catalog of three-token SIDs")
+        if not unique or len(unique[0]) not in (3, 4) or any(len(s) != len(unique[0]) for s in unique):
+            raise ValueError("Expected a catalog with one shared SID depth of three or four")
+        self.depth = len(unique[0])
         tokens = sorted({token for sid in unique for token in sid})
         self.action_tokens = torch.tensor(tokens, device=device)
         self.local = {token: i for i, token in enumerate(tokens)}
@@ -101,7 +102,7 @@ def sample_group(policy, prompts, group_size, generator, weight, pad):
     state = torch.zeros(batch, dtype=torch.long, device=weight.device)
     cache = None
     records = []
-    for depth in range(3):
+    for depth in range(trie.depth):
         residual, activation, cache = policy.features(ids, mask, cache=cache, use_cache=True)
         residual, activation = residual[:, 0], activation[:, 0]
         edges = trie.transitions[state]
@@ -118,11 +119,11 @@ def sample_group(policy, prompts, group_size, generator, weight, pad):
             )
         records.append((residual, activation, state, action, old))
         state = trie.transitions[state, action]
-        if depth < 2:
+        if depth + 1 < trie.depth:
             ids = trie.action_tokens[action, None]
             mask = F.pad(mask, (0, 1), value=1)
     stacked = [
-        torch.stack(field, dim=1).reshape(batch, group_size, 3, *field[0].shape[1:])
+        torch.stack(field, dim=1).reshape(batch, group_size, trie.depth, *field[0].shape[1:])
         for field in zip(*records)
     ]
     return (*stacked, state.reshape(batch, group_size))
@@ -156,7 +157,7 @@ def validation_features(policy, examples, micro, pad):
     saved = []
     for start in range(0, len(examples), micro):
         batch = examples[start : start + micro]
-        prompts = [prompt + list(tokens[:2]) for prompt, tokens in batch]
+        prompts = [prompt + list(tokens[:-1]) for prompt, tokens in batch]
         gold = torch.tensor([[policy.trie.local[t] for t in tokens] for _, tokens in batch], device=device)
         state = torch.zeros(len(batch), dtype=torch.long, device=device)
         states = []
@@ -164,7 +165,7 @@ def validation_features(policy, examples, micro, pad):
             states.append(state)
             state = policy.trie.transitions[state, action]
         ids, mask = left_pad(prompts, pad, device)
-        residual, activation, _ = policy.features(ids, mask, keep=3)
+        residual, activation, _ = policy.features(ids, mask, keep=policy.trie.depth)
         saved.append(tuple(x.cpu() for x in (residual, activation, torch.stack(states, dim=1), gold)))
     return saved
 
