@@ -1,0 +1,60 @@
+{
+  "quantization": {
+    "layers": 3,
+    "primary_size": 256,
+    "sizes": [
+      64,
+      128,
+      256
+    ],
+    "n_init": 10,
+    "max_iter": 300,
+    "tol": 0.0001,
+    "seed": 42,
+    "normalization": "none",
+    "restart_spread_threshold": 0.05
+  },
+  "sft": {
+    "max_epochs": 12,
+    "patience": 3,
+    "min_delta": 0.0001,
+    "effective_batch": 128,
+    "micro_batch": 8,
+    "rank": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "lora_lr": 0.0003,
+    "sid_lr": 0.001,
+    "warmup_fraction": 0.03,
+    "weight_decay": 0.01,
+    "max_grad_norm": 1,
+    "beams": 50,
+    "decode_batch": 8,
+    "alignment_tasks": [
+      "title_to_sid",
+      "sid_to_title"
+    ]
+  },
+  "grpo": {
+    "max_epochs": 3,
+    "patience": 2,
+    "min_delta": 0.0001,
+    "prompts_per_batch": 64,
+    "rollout_micro_batch": 16,
+    "group_size": 8,
+    "updates_per_rollout": 2,
+    "lora_rank": 16,
+    "lora_alpha": 32,
+    "learning_rate": 0.00005,
+    "warmup_ratio": 0.03,
+    "clip_epsilon": 0.2,
+    "kl_beta": 0.01,
+    "advantage_epsilon": 0.0001,
+    "max_grad_norm": 0.3
+  },
+  "seeds": [
+    42,
+    43,
+    44
+  ]
+}

@@ -9,6 +9,7 @@ __pycache__/
 /vendor/minionerec/wandb/
 /ts_rec_data/
 /runs/
+/artifacts/rqkmeans/
 /.venv
 /output_dir/
 /wandb/
