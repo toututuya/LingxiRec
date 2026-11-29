@@ -96,7 +96,18 @@ def sft_report():
         "| Seed | 已完成轮数 | 停止原因 | 最佳轮 | 验证 SID NLL | 商品命中@10 | 商品 HR@10 | 商品 NDCG@10 |",
         "| ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |",
     ]
+    peaks = [
+        "| Seed | 最低 SID NLL（轮） | 最高商品 HR@10（轮） | 最高商品 NDCG@10（轮） |",
+        "| ---: | ---: | ---: | ---: |",
+    ]
     for summary in summaries:
+        rows = summary["history"]
+        nll = min(rows, key=lambda r: r["sid_nll"])
+        hr = max(rows, key=lambda r: r["product_hr10"])
+        ndcg = max(rows, key=lambda r: r["product_ndcg10"])
+        peaks.append(
+            f"| {summary['seed']} | {nll['sid_nll']:.5f}（{nll['epoch']}） | {hr['product_hr10']:.2%}（{hr['epoch']}） | {ndcg['product_ndcg10']:.5f}（{ndcg['epoch']}） |"
+        )
         b = summary["selected"]
         stop = "验证耐心耗尽" if summary["stop"] == "patience" else "达到轮数上限"
         table.append(
@@ -104,12 +115,16 @@ def sft_report():
         )
     note = "已完成 " + str(len(summaries)) + " 个正式训练种子。"
     if len(summaries) > 1:
-        for key in ("product_hr10", "product_ndcg10"):
+        for key, label in [
+            ("sid_nll", "SID NLL"),
+            ("product_hr10", "商品 HR@10"),
+            ("product_ndcg10", "商品 NDCG@10"),
+        ]:
             vals = [s["selected"][key] for s in summaries]
-            note += f"各自最佳验证轮的 {key} 均值为 {np.mean(vals):.5f}，样本标准差为 {np.std(vals, ddof=1):.5f}。"
+            note += f"各自选中轮的 {label} 为 {np.mean(vals):.5f} ± {np.std(vals, ddof=1):.5f}（均值 ± 样本标准差）。"
     else:
         note += "训练种子方差仍未知。"
-    text = "\n".join(table) + "\n\n" + note
+    text = "\n".join(table) + "\n\n" + note + "\n\n各验证指标各自达到极值的轮次如下。\n\n" + "\n".join(peaks)
     markdown(
         directory / "summary.md",
         "# 新 SID 的多轮监督训练\n\n"
@@ -127,7 +142,7 @@ SFT 使用三层 RQ 语义码加组内消歧序号。通用 Qwen2.5-1.5B-Instruc
 
 {text}
 
-Seed 42 在第 {best["epoch"]} 轮取得最佳验证商品 NDCG@10。该轮训练损失为 {best["train_loss"]:.5f}，最后一轮为 {last["train_loss"]:.5f}，对应验证商品 NDCG@10 分别为 {best["product_ndcg10"]:.5f}、{last["product_ndcg10"]:.5f}。{loss_and_ranking(s["history"])}模型按验证商品 NDCG@10、商品 HR@10、较低 SID NLL 的顺序选择。连续三轮累计未达到 0.0001 的验证 NDCG 改善时停止，最多十二轮。每 50 次更新及验证前保存优化器、调度器和随机状态，每轮额外保留完整恢复点。
+Seed 42 在第 {best["epoch"]} 轮取得最佳验证商品 NDCG@10。该轮训练损失为 {best["train_loss"]:.5f}，最后一轮为 {last["train_loss"]:.5f}，对应验证商品 NDCG@10 分别为 {best["product_ndcg10"]:.5f}、{last["product_ndcg10"]:.5f}。{loss_and_ranking(s["history"])}模型按验证商品 NDCG@10、商品 HR@10、较低 SID NLL 的顺序选择。连续三轮累计未达到 0.0001 的验证 NDCG 改善时停止，最多十二轮。每 50 次更新及验证前保存优化器、调度器和随机状态，每轮额外保留完整恢复点。曲线上的黑星标出实际选择的轮次。训练与验证耗时包含本次共享 GPU 上的资源竞争。
 
 ![逐轮训练损失及完整验证集指标](../../results/rqkmeans/sft/convergence.png)
 
@@ -204,7 +219,7 @@ def final_report():
 
 {table}
 
-所有模型共享原始 4,533 个测试请求，每个请求只有一个真实目标。商品热度、转移概率及同码代表均只从训练交互统计。商品原生基线直接输出商品，其 SID 指标由相同 50 个商品槽投影得到。生成模型输出 50 个不同合法 SID，每码按训练频次解出一件商品。碰撞损失为同一截断上 SID 命中而商品未命中的请求数。覆盖率统计全测试集 Top 50 去重商品数除以 3,686。[全部 cutoff、命中数、排名和覆盖率](../../results/rqkmeans/final_comparison.csv)
+所有模型共享原始 4,533 个测试请求，每个请求只有一个真实目标。商品热度、转移概率及同码代表均只从训练交互统计。商品原生基线直接输出商品，其 SID 指标由相同 50 个商品槽投影得到，这两行的碰撞差值来自该投影。生成模型输出 50 个不同合法 SID，每码按训练频次解出一件商品。碰撞损失为同一截断上 SID 命中而商品未命中的请求数。覆盖率统计全测试集 Top 50 去重商品数除以 3,686。[全部 cutoff、命中数、排名和覆盖率](../../results/rqkmeans/final_comparison.csv)
 
 ## 实验回答了什么
 
