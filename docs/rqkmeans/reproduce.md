@@ -40,3 +40,16 @@ python -m lingxirec.rqkmeans.report all
 ```
 
 `results/rqkmeans/` 只导出聚类统计、聚合指标及学习曲线。原始数据、逐请求结果、中心、残差、模型与优化器检查点保存在实验机器。目录中的商品标题均来自固定目录，完整交互分母为训练 36,259、验证 4,532、测试 4,533。
+
+## 单种子束采样 GRPO
+
+本轮以已导出的 seed 42、第 4 轮 SFT 为父模型，使用与主实验相同的商品目录、交互划分和 50 束评估。首次执行前，须完成上文的 SFT 和原正式评估，保留已经核验的 SFT 测试预测。选择一张支持 BF16 的 GPU 后执行以下命令。[固定训练方案](beam_grpo_design.md)
+
+```bash
+python -m lingxirec.rqkmeans.beam_grpo_eval baseline
+python -m lingxirec.rqkmeans.beam_grpo --smoke
+python -m lingxirec.rqkmeans.beam_grpo
+python -m lingxirec.rqkmeans.beam_grpo_eval final
+```
+
+第三条命令从最近一次训练断点恢复 LoRA 参数、优化器、调度器及 CPU/CUDA 随机状态。每个验证点另外保留适配器和完整商品排名。第四条命令冻结验证选择、核对原 SFT 测试预测的指纹，再对新 RL 权重生成一次完整测试排名。训练资产位于 `runs/rqkmeans/beam_grpo/seed_42/`，公开的汇总数据位于 `results/rqkmeans/beam_grpo/`。
