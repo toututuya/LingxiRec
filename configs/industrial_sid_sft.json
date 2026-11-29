@@ -1,0 +1,18 @@
+{
+  "parent_sft_sha256": "0e67b497ec3aa67fa0445264afa02795761634401771573dca7acb8ea1580cad",
+  "seed": 42,
+  "epochs": 4,
+  "effective_batch": 128,
+  "micro_batch": 16,
+  "rank": 16,
+  "alpha": 32,
+  "dropout": 0.05,
+  "lora_lr": 0.0003,
+  "sid_lr": 0.001,
+  "weight_decay": 0.01,
+  "warmup_fraction": 0.05,
+  "suffix_weight": 0.25,
+  "max_grad_norm": 1.0,
+  "selection": "minimum full validation three-SID-token NLL among trained epochs",
+  "test_beams": 50
+}

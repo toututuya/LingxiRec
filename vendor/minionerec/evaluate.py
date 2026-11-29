@@ -1,16 +1,19 @@
-import npu_support
+if __package__:
+    from . import npu_support
+else:
+    import npu_support
 
-import pandas as pd
 import fire
 import torch
 import json
-import os
-from transformers import GenerationConfig,  AutoTokenizer, BitsAndBytesConfig, AutoModelForCausalLM, LogitsProcessorList, TemperatureLogitsWarper
-from data import  EvalD3Dataset, EvalSidDataset
-from LogitProcessor import ConstrainedLogitsProcessor
-from accelerate import Accelerator
+from transformers import GenerationConfig, AutoTokenizer, AutoModelForCausalLM, LogitsProcessorList
+if __package__:
+    from .data import EvalSidDataset
+    from .LogitProcessor import ConstrainedLogitsProcessor
+else:
+    from data import EvalSidDataset
+    from LogitProcessor import ConstrainedLogitsProcessor
 import random
-import bitsandbytes as bnb
 
 
 
@@ -25,6 +28,15 @@ import numpy as np
 def get_hash(x):
     x = [str(_) for _ in x]
     return '-'.join(x)
+
+
+def generate_sid_beams(model, input_ids, attention_mask, generation_config, logits_processor):
+    # Native Qwen checkpoints may ship a repetition penalty that changes SID beam scores.
+    return model.generate(
+        input_ids, attention_mask=attention_mask, generation_config=generation_config,
+        use_model_defaults=False, do_sample=False, return_dict_in_generate=True,
+        output_scores=True, logits_processor=logits_processor,
+    )
 
 def set_seed(seed):
     random.seed(seed)
@@ -52,7 +64,7 @@ def main(
 ):
     random.seed(seed)
     set_seed(seed)
-    os.environ["CUDA_VISIBLE_DEVICES"] = "0"
+    # The caller selects the GPU, including when multiple workers have separate device masks.
     category_dict = {"Industrial_and_Scientific": "industrial and scientific items", "Office_Products": "office products", "Toys_and_Games": "toys and games", "Sports": "sports and outdoors", "Books": "books"}
     category = category_dict[category]
     print(category)
@@ -190,21 +202,11 @@ def main(
             )
             logits_processor = LogitsProcessorList([clp])
 
-            generation_output = model.generate(
+            generation_output = generate_sid_beams(
+                model,
                 torch.tensor(padding_encodings["input_ids"]).to(device),
                 attention_mask=torch.tensor(attention_mask).to(device),
                 generation_config=generation_config,
-                # Passed as a generate() kwarg on purpose. Since transformers
-                # 4.50, values in `generation_config` that equal the *global*
-                # default are overwritten by the model's own generation_config
-                # -- so `do_sample=False` set on the GenerationConfig above is
-                # silently replaced by `do_sample=true` for checkpoints that
-                # ship it (e.g. Qwen2.5-*-Instruct), turning constrained beam
-                # search into sampling and producing invalid SIDs. Only kwargs
-                # take priority over the model defaults.
-                do_sample=False,
-                return_dict_in_generate=True,
-                output_scores=True,
                 logits_processor=logits_processor,
             )
        

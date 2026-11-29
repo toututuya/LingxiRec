@@ -1,0 +1,153 @@
+{
+  "split": "test",
+  "split_sha256": "973dd1db4fd549f3f2b40a0f039dbae157ebb92c716197cc246401e4e82c3a46",
+  "requests": 4533,
+  "users": 1987,
+  "bootstrap_replicates": 2000,
+  "bootstrap_seed": 42,
+  "models": {
+    "published": {
+      "model_revision": "365a03fc6601ed36abd69cc9a0a59025a3d31cdc",
+      "predictions_sha256": "936985d97331b25b3f137da12e278cefb5412b152c6ae0cf465432644f3e4c94"
+    },
+    "sft": {
+      "model_revision": "lingxirec-sft-0e67b497ec3aa67fa0445264afa02795761634401771573dca7acb8ea1580cad",
+      "predictions_sha256": "5fd1b4a64f306c8f6c49c79689ccae8265637b799d557b84d6cd5e54665acf5f"
+    },
+    "grpo": {
+      "model_revision": "lingxirec-grpo-99887d8ec2e50f78aaa6010c5913769a6b4b74f3a949ea59b09ceabf85c8be54",
+      "predictions_sha256": "e2186d510af9070bf22a7f54df04953f77a01afea3d651629757adccf2b98714"
+    }
+  },
+  "comparisons": {
+    "sft_minus_published": {
+      "author_sid": {
+        "gained_hits": 108,
+        "lost_hits": 401,
+        "shared_hits": 313,
+        "hr_at_10": {
+          "delta": -0.06463710566953453,
+          "user_cluster_ci95": [
+            -0.07527364481244486,
+            -0.05405330909741054
+          ]
+        },
+        "ndcg_at_10": {
+          "delta": -0.048720403899135595,
+          "user_cluster_ci95": [
+            -0.05702853731197204,
+            -0.040928301794623145
+          ]
+        }
+      },
+      "actual_item": {
+        "gained_hits": 99,
+        "lost_hits": 394,
+        "shared_hits": 239,
+        "hr_at_10": {
+          "delta": -0.06507831458195455,
+          "user_cluster_ci95": [
+            -0.07549283720280857,
+            -0.05492389193181765
+          ]
+        },
+        "ndcg_at_10": {
+          "delta": -0.04911312470582868,
+          "user_cluster_ci95": [
+            -0.057165868341863844,
+            -0.04163498499614945
+          ]
+        }
+      }
+    },
+    "grpo_minus_sft": {
+      "author_sid": {
+        "gained_hits": 16,
+        "lost_hits": 17,
+        "shared_hits": 404,
+        "hr_at_10": {
+          "delta": -0.00022060445621001543,
+          "user_cluster_ci95": [
+            -0.002878685561659759,
+            0.0022667378112624058
+          ]
+        },
+        "ndcg_at_10": {
+          "delta": -0.0015225652685701295,
+          "user_cluster_ci95": [
+            -0.002562615657859915,
+            -0.0004964355379566527
+          ]
+        }
+      },
+      "actual_item": {
+        "gained_hits": 12,
+        "lost_hits": 14,
+        "shared_hits": 324,
+        "hr_at_10": {
+          "delta": -0.00044120891242003087,
+          "user_cluster_ci95": [
+            -0.0026644317645222538,
+            0.0017151663619541168
+          ]
+        },
+        "ndcg_at_10": {
+          "delta": -0.0013744764173223615,
+          "user_cluster_ci95": [
+            -0.0022853236158537045,
+            -0.0005074998961673521
+          ]
+        }
+      }
+    },
+    "grpo_minus_published": {
+      "author_sid": {
+        "gained_hits": 106,
+        "lost_hits": 400,
+        "shared_hits": 314,
+        "hr_at_10": {
+          "delta": -0.06485771012574454,
+          "user_cluster_ci95": [
+            -0.07539849062129325,
+            -0.0543220029330988
+          ]
+        },
+        "ndcg_at_10": {
+          "delta": -0.050242969167705716,
+          "user_cluster_ci95": [
+            -0.05846435140475187,
+            -0.04228614314704626
+          ]
+        }
+      },
+      "actual_item": {
+        "gained_hits": 96,
+        "lost_hits": 393,
+        "shared_hits": 240,
+        "hr_at_10": {
+          "delta": -0.06551952349437459,
+          "user_cluster_ci95": [
+            -0.07591412551387493,
+            -0.0552700242739761
+          ]
+        },
+        "ndcg_at_10": {
+          "delta": -0.05048760112315105,
+          "user_cluster_ci95": [
+            -0.05844891153047619,
+            -0.0429449060048472
+          ]
+        }
+      }
+    }
+  },
+  "checkpoint_audit": {
+    "stored_parameter_tensors": 338,
+    "identical_parameter_tensors": 337,
+    "changed_elements_by_tensor": {
+      "model.layers.27.mlp.down_proj.weight": 13098099
+    },
+    "catalog_sids_with_identical_tokens": 3670,
+    "distinct_catalog_token_ids": 560
+  }
+}

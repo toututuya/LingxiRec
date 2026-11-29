@@ -1,0 +1,96 @@
+{
+  "code_commit": "da22240434ef66995a70e6a8cb9fb80bdeef3da5",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "seed": 42,
+  "started_utc": "2026-11-29T04:43:22.257465+00:00",
+  "finished_utc": "2026-11-29T05:36:21.286701+00:00",
+  "stages": [
+    {
+      "name": "train",
+      "args": [
+        "train_sid_sft.py",
+        "--resume"
+      ],
+      "marker": "industrial-sid-sft/summary.json",
+      "started_utc": "2026-11-29T04:43:22.259130+00:00",
+      "finished_utc": "2026-11-29T05:11:30.201771+00:00",
+      "exit_code": 0
+    },
+    {
+      "name": "validation",
+      "args": [
+        "industrial.py",
+        "run",
+        "--model",
+        "runs/industrial-sid-sft/best",
+        "--split",
+        "valid",
+        "--beams",
+        "50",
+        "--batch-size",
+        "8",
+        "--out",
+        "runs/industrial-sid-sft-valid",
+        "--verify-upstream",
+        "--isolate-validation"
+      ],
+      "marker": "industrial-sid-sft-valid/metrics.json",
+      "started_utc": "2026-11-29T05:11:30.236604+00:00",
+      "finished_utc": "2026-11-29T05:23:48.150512+00:00",
+      "exit_code": 0
+    },
+    {
+      "name": "select",
+      "args": [
+        "industrial_hybrid.py",
+        "select"
+      ],
+      "marker": "industrial-hybrid/selection.json",
+      "started_utc": "2026-11-29T05:23:48.150851+00:00",
+      "finished_utc": "2026-11-29T05:23:53.258037+00:00",
+      "exit_code": 0
+    },
+    {
+      "name": "test",
+      "args": [
+        "industrial.py",
+        "run",
+        "--model",
+        "runs/industrial-sid-sft/best",
+        "--split",
+        "test",
+        "--beams",
+        "50",
+        "--batch-size",
+        "8",
+        "--out",
+        "runs/industrial-sid-sft-test",
+        "--verify-upstream"
+      ],
+      "marker": "industrial-sid-sft-test/metrics.json",
+      "started_utc": "2026-11-29T05:23:53.258414+00:00",
+      "finished_utc": "2026-11-29T05:36:16.497076+00:00",
+      "exit_code": 0
+    },
+    {
+      "name": "compare",
+      "args": [
+        "industrial_hybrid.py",
+        "test"
+      ],
+      "marker": "industrial-hybrid/test-summary.json",
+      "started_utc": "2026-11-29T05:36:16.497430+00:00",
+      "finished_utc": "2026-11-29T05:36:21.286342+00:00",
+      "exit_code": 0
+    }
+  ],
+  "result_files_sha256": {
+    "industrial-sid-sft-training.json": "39398df6c9d7b6d58cee340e2272a2702230e4d0384c1c229443f1816464904f",
+    "industrial-sid-sft-valid.json": "4b33daaa6fa3fed5a79bde270224f7f5f8a591dcc69821c58729293986c72174",
+    "industrial-sid-sft-test.json": "204b924d76c4411e1ae1637f88430fa83cc89c29a553d702206a39b6d765ce82",
+    "industrial-neighborhood-fit.json": "98b408a049169097486e222b6adefb1636347696ae92560d960ebf979ce4cd54",
+    "industrial-hybrid-selection.json": "1fb74d4f48d17f241b25f84fda5865bf6b22522fbd24e996dc08168c9242db5f",
+    "industrial-hybrid-test.json": "de55e77b34ceee0236cb079bc723f883b00188a5d0ca8f4ad6295b8755bb2a0d",
+    "industrial-sid-embedding-audit.json": "9b6dec0b47e1b279e15fb518ae00cab851263ba8b561ac79d92fdaa8b91520c5"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "training_stage": "grpo",
+  "base_id": "Qwen/Qwen2.5-1.5B-Instruct",
+  "base_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "parent_sft_sha256": "0e67b497ec3aa67fa0445264afa02795761634401771573dca7acb8ea1580cad",
+  "parent_sft_step": 624,
+  "smoke": false,
+  "data_sha256": {
+    "train/Industrial_and_Scientific_5_2016-10-2018-11.csv": "da5f2af4f5047e18023dd4792f65a48bd7c8eab90447dd682fb48ca255d25f8c",
+    "valid/Industrial_and_Scientific_5_2016-10-2018-11.csv": "12bbb02bced0bd754a8b4e0f9ca4086416e30d12b0b73a2c95e7b195dd67385a",
+    "index/Industrial_and_Scientific.index.json": "53f1aefbe8b8aa774326c122606c6525300c5a325e7b78817739d465aeb335f8"
+  },
+  "config": {
+    "seed": 42,
+    "prompts_per_batch": 64,
+    "rollout_micro_batch": 16,
+    "group_size": 8,
+    "updates_per_rollout": 2,
+    "lora_rank": 16,
+    "lora_alpha": 32,
+    "learning_rate": 5e-05,
+    "warmup_ratio": 0.03,
+    "clip_epsilon": 0.2,
+    "kl_beta": 0.01,
+    "advantage_epsilon": 0.0001,
+    "max_grad_norm": 0.3,
+    "validation_checks": 2
+  },
+  "training_prompts": 36259,
+  "validation_prompts": 4532,
+  "updates_completed": 1134,
+  "selected_step": 1134,
+  "initial_validation_sid_nll": 2.5772637497294983,
+  "validation": [
+    {
+      "batch": 284,
+      "step": 568,
+      "nll": 2.790304678349503
+    },
+    {
+      "batch": 567,
+      "step": 1134,
+      "nll": 2.763319870443396
+    }
+  ],
+  "best_validation_sid_nll": 2.763319870443396,
+  "trainable_parameters": 167936,
+  "probe": {
+    "name": "last_layer.mlp.down_proj.weight",
+    "changed": 13098099,
+    "elements": 13762560,
+    "l2_delta": 5.451902866363525
+  },
+  "rollout": {
+    "prompts": 36259,
+    "completions": 290072,
+    "matched_completions": 8596,
+    "informative_groups": 2006,
+    "groups_with_hit": 2302,
+    "distinct_completions_within_groups": 231439
+  },
+  "mean_policy_kl": 0.251846685555397,
+  "mean_clipped_fraction": 4.654017057016144e-05,
+  "mean_gradient_norm": 0.030182086416656505,
+  "elapsed_s": 407.2504129760018,
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "torch": "2.7.1+cu128",
+  "max_gpu_allocated_bytes": 3800212480,
+  "checkpoint_sha256": "99887d8ec2e50f78aaa6010c5913769a6b4b74f3a949ea59b09ceabf85c8be54"
+}

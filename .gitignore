@@ -3,9 +3,13 @@ __pycache__/
 /.venv-sid/
 /outputs/sid/
 /data/Amazon/
+/vendor/minionerec/data/Amazon/
+/vendor/minionerec/output_dir/
+/vendor/minionerec/outputs/
+/vendor/minionerec/wandb/
 /ts_rec_data/
 /runs/
-/.venv/
+/.venv
 /output_dir/
 /wandb/
 *.safetensors

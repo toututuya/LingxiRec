@@ -1,0 +1,12 @@
+{
+  "seed": 42,
+  "catalog_candidates_per_source": 50,
+  "history_decay": 0.7,
+  "transition_prior_count": 8.0,
+  "ease_l2": 50.0,
+  "rrf_offset": 10.0,
+  "weight_grid_denominator": 4,
+  "selection_metric": "validation actual_item NDCG@10",
+  "tie_break": ["actual_item HR@10", "generator weight", "transition weight"],
+  "bootstrap_replicates": 2000
+}

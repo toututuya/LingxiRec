@@ -1,0 +1,13 @@
+{
+  "seed": 42,
+  "epochs": 1,
+  "micro_batch": 8,
+  "effective_batch": 128,
+  "learning_rate": 0.0001,
+  "weight_decay": 0.01,
+  "warmup_ratio": 0.05,
+  "max_grad_norm": 1.0,
+  "validation_checks_per_epoch": 4,
+  "selection": "minimum full validation next-SID token NLL",
+  "test_beams": 50
+}

@@ -1,0 +1,65 @@
+{
+  "base_id": "Qwen/Qwen2.5-1.5B-Instruct",
+  "base_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "base_weights_sha256": "dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee",
+  "input_fingerprint": "0aa96ccf02ef5a732db00b31ba5d55ff7f8de60e836a096ad011e09e5d7898b6",
+  "config": {
+    "seed": 42,
+    "epochs": 1,
+    "micro_batch": 8,
+    "effective_batch": 128,
+    "learning_rate": 0.0001,
+    "weight_decay": 0.01,
+    "warmup_ratio": 0.05,
+    "max_grad_norm": 1.0,
+    "validation_checks_per_epoch": 4,
+    "selection": "minimum full validation next-SID token NLL",
+    "test_beams": 50
+  },
+  "micro_batch": 8,
+  "training_examples": 79834,
+  "validation_examples": 4532,
+  "smoke": false,
+  "optimizer_steps": 624,
+  "validation_interval": 156,
+  "trainable_parameters": 1544158208,
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "torch": "2.7.1+cu128",
+  "max_gpu_allocated_bytes": 13773925376,
+  "updates_completed": 624,
+  "selected_step": 624,
+  "initial_validation_nll": 13.624493598937988,
+  "best_validation_nll": 2.470015525817871,
+  "validation": [
+    {
+      "step": 156,
+      "nll": 2.90494966506958
+    },
+    {
+      "step": 312,
+      "nll": 2.6646196842193604
+    },
+    {
+      "step": 468,
+      "nll": 2.487607717514038
+    },
+    {
+      "step": 624,
+      "nll": 2.470015525817871
+    }
+  ],
+  "training": {
+    "train_runtime": 2323.2272,
+    "train_samples_per_second": 34.363,
+    "train_steps_per_second": 0.269,
+    "train_loss": 1.6309841301960823,
+    "epoch": 1.0
+  },
+  "probe": {
+    "name": "last_layer.self_attn.q_proj.weight",
+    "changed": 1838559,
+    "elements": 2359296,
+    "l2_delta": 2.444088935852051
+  },
+  "checkpoint_sha256": "0e67b497ec3aa67fa0445264afa02795761634401771573dca7acb8ea1580cad"
+}
