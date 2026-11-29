@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from industrial_hybrid import choose, history_results, ranks_to_positions, target_arrays
-from industrial_neighborhood import (
+from lingxirec.evaluation.hybrid import choose, history_results, ranks_to_positions, target_arrays
+from lingxirec.models.neighborhood import (
     PurchaseNeighborhood,
     ease_coefficients,
     fuse,

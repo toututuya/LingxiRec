@@ -1,138 +1,24 @@
 """Reproduce the Industrial checkpoint on one GPU and audit real item IDs on Amazon Reviews 2018."""
 
 import argparse
-import ast
-import csv
-import hashlib
 import json
 import math
 import re
 import subprocess
 import sys
 import tempfile
-from collections import Counter, defaultdict
+from collections import defaultdict
 from pathlib import Path
 
 from filelock import FileLock
 
-ROOT = Path(__file__).resolve().parent
-DATA = ROOT / "data/Amazon"
-NAME = "Industrial_and_Scientific_5_2016-10-2018-11"
-UPSTREAM = "0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1"
-REVISION = "365a03fc6601ed36abd69cc9a0a59025a3d31cdc"
-WEIGHTS = "57531f3d80db89634368829980fbf077938e55a2c5c3f028d943e31e0bf86b55"
-ASSETS = ROOT / "runs/assets"
-MODEL = ASSETS / "Industrial_ckpt"
-FILES = (
-    "model.safetensors",
-    "config.json",
-    "generation_config.json",
-    "added_tokens.json",
-    "tokenizer.json",
-    "tokenizer_config.json",
-    "special_tokens_map.json",
-    "merges.txt",
-    "vocab.json",
-)
+from lingxirec.checkpoints import MODEL, REVISION, fetch, model_identity
+from lingxirec.data.catalog import info_path, load_catalog, read_split, split_path, train_counts
+from lingxirec.data.prepare import REVISION as UPSTREAM
+from lingxirec.io import digest
+from lingxirec.paths import ROOT, VENDOR
+
 CUTOFFS = (1, 3, 5, 10, 20, 50)
-
-
-def digest(path):
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
-
-
-def write_json(path, obj):
-    with tempfile.NamedTemporaryFile(
-        mode="w", dir=path.parent, encoding="utf8", newline="\n", delete=False
-    ) as handle:
-        json.dump(obj, handle, indent=2, allow_nan=False)
-        handle.write("\n")
-    Path(handle.name).replace(path)
-
-
-def verify_model(folder, expected_sha=WEIGHTS):
-    missing = [name for name in FILES if not (folder / name).is_file()]
-    if missing:
-        raise ValueError(f"Incomplete model in {folder}. Missing files: {missing}")
-    if digest(folder / "model.safetensors") != expected_sha:
-        raise ValueError(f"Checkpoint SHA-256 mismatch in {folder}")
-
-
-def model_identity(folder):
-    marker = folder / "lingxi_training.json"
-    if not marker.is_file():
-        verify_model(folder)
-        return {"model_revision": REVISION}
-    trained = json.loads(marker.read_text())
-    weight_sha = trained["checkpoint_sha256"]
-    verify_model(folder, weight_sha)
-    stage = trained.get("training_stage", "sft")
-    if stage not in {"sft", "grpo", "sid_sft"}:
-        raise ValueError(f"Unknown training stage {stage}")
-    return {
-        "model_revision": f"lingxirec-{stage}-{weight_sha}",
-        **({"parent_sft_sha256": trained["parent_sft_sha256"]} if stage in {"grpo", "sid_sft"} else {}),
-        "base_model": trained["base_id"],
-        "base_revision": trained["base_revision"],
-        "training_selected_step": trained["selected_step"],
-        "training_smoke": trained["smoke"],
-    }
-
-
-def fetch():
-    from huggingface_hub import snapshot_download
-
-    snapshot_download(
-        "kkknight/MiniOneRec",
-        revision=REVISION,
-        local_dir=ASSETS,
-        allow_patterns=["Industrial_ckpt/" + name for name in FILES],
-        max_workers=4,
-    )
-    verify_model(MODEL)
-    print(MODEL)
-
-
-def split_path(split):
-    return DATA / split / (NAME + ".csv")
-
-
-def info_path():
-    return DATA / "info" / (NAME + ".txt")
-
-
-def load_catalog():
-    index = DATA / "index/Industrial_and_Scientific.index.json"
-    item_to_sid = {
-        int(k): "".join(tokens) for k, tokens in json.loads(index.read_text(encoding="utf8")).items()
-    }
-    published = {}
-    for line in info_path().read_text(encoding="utf8").splitlines():
-        fields = line.split("\t")
-        item_id = int(fields[-1])
-        if item_id in published:
-            raise ValueError(f"Duplicate published item ID {item_id}")
-        published[item_id] = fields[0].strip()
-    if published != item_to_sid:
-        raise ValueError("The published item index and constrained-decoding catalog differ")
-    return item_to_sid
-
-
-def read_split(split, catalog):
-    with split_path(split).open(encoding="utf8", newline="") as stream:
-        rows = list(csv.DictReader(stream))
-    for i, row in enumerate(rows):
-        history_ids = [int(x) for x in ast.literal_eval(row["history_item_id"])]
-        history_sids = ast.literal_eval(row["history_item_sid"])
-        if (
-            catalog[int(row["item_id"])] != row["item_sid"]
-            or [catalog[x] for x in history_ids] != history_sids
-        ):
-            raise ValueError(f"Item-to-SID mismatch in {split} row {i}")
-        row["history_sids"] = history_sids
-        row["previous_item"] = history_ids[-1] if history_ids else None
-    return rows
 
 
 def metrics(positions, cutoffs):
@@ -145,17 +31,6 @@ def metrics(positions, cutoffs):
             "ndcg": sum(1 / math.log2(pos + 1) for pos in hits) / len(positions),
         }
     return result
-
-
-def train_counts(rows):
-    frequency = Counter()
-    transitions = defaultdict(Counter)
-    for row in rows:
-        item = int(row["item_id"])
-        frequency[item] += 1
-        if row["previous_item"] is not None:
-            transitions[row["previous_item"]][item] += 1
-    return frequency, transitions
 
 
 def tally(rows, predictions, catalog, train_frequency, transitions, beams, *, include_positions=False):
@@ -250,7 +125,7 @@ def score(split, predictions_path, beams, identity=None, *, isolate_validation=F
 def verify_upstream(predictions_path, result):
     command = [
         sys.executable,
-        str(ROOT / "calc.py"),
+        str(VENDOR / "calc.py"),
         "--path",
         str(predictions_path),
         "--item_path",
@@ -274,7 +149,7 @@ def verify_upstream(predictions_path, result):
     return checked
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("fetch", help="Download and verify the published Industrial checkpoint")
@@ -290,7 +165,7 @@ def main():
         if command == "run":
             p.add_argument("--batch-size", type=int, default=8)
             p.add_argument("--model", type=Path, default=MODEL)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.command == "fetch":
         fetch()
         return
@@ -305,7 +180,7 @@ def main():
     with FileLock(str(out / ".industrial.lock"), timeout=0), tempfile.TemporaryDirectory(dir=out) as scratch:
         staged = Path(scratch) / preds.name
         if args.command == "run":
-            from evaluate import main as generate
+            from vendor.minionerec.evaluate import main as generate
 
             generate(
                 base_model=str(args.model),

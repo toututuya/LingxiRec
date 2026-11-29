@@ -12,9 +12,11 @@ import torch
 from filelock import FileLock
 from transformers import AutoModelForCausalLM, AutoTokenizer, get_cosine_schedule_with_warmup, set_seed
 
-from data import EvalSidDataset
-from industrial import DATA, ROOT, digest, load_catalog, model_identity, read_split, split_path, write_json
-from industrial_grpo import (
+from lingxirec.checkpoints import model_identity
+from lingxirec.data.catalog import load_catalog, read_split, split_path
+from lingxirec.data.prepare import FILES, NAME
+from lingxirec.io import digest, write_json
+from lingxirec.models.grpo import (
     CatalogTrie,
     LastBlockPolicy,
     group_rewards,
@@ -24,7 +26,8 @@ from industrial_grpo import (
     validation_features,
     validation_nll,
 )
-from prepare_data import FILES, NAME
+from lingxirec.paths import DATA, ROOT
+from vendor.minionerec.data import EvalSidDataset
 
 
 def load_examples(split, catalog, encoded, tokenizer):
@@ -280,15 +283,19 @@ def run(args):
     print("Selected GRPO update", selected["step"], "checksum", summary["checkpoint_sha256"], flush=True)
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parent", type=Path, default=ROOT / "runs/industrial-sft/best")
-    parser.add_argument("--config", type=Path, default=ROOT / "config/industrial_grpo.json")
+    parser.add_argument("--config", type=Path, default=ROOT / "configs/industrial_grpo.json")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--resume", action="store_true")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     args.out = args.out or ROOT / "runs" / ("industrial-grpo-smoke" if args.smoke else "industrial-grpo")
     args.out.mkdir(parents=True, exist_ok=True)
     with FileLock(str(args.out / ".train.lock"), timeout=0):
         run(args)
+
+
+if __name__ == "__main__":
+    main()

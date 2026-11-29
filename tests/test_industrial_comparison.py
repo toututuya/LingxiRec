@@ -1,6 +1,6 @@
 import unittest
 
-from compare_industrial import paired_statistics
+from lingxirec.evaluation.comparison import paired_statistics
 
 
 class PairedMetricsTest(unittest.TestCase):

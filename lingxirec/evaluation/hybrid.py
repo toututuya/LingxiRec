@@ -11,29 +11,19 @@ from pathlib import Path
 import numpy as np
 from filelock import FileLock
 
-from compare_industrial import paired_statistics
-from industrial import (
-    DATA,
-    REVISION,
-    ROOT,
-    digest,
-    info_path,
-    load_catalog,
-    metrics,
-    read_split,
-    split_path,
-    tally,
-    train_counts,
-    verify_upstream,
-    write_json,
-)
-from industrial_neighborhood import PurchaseNeighborhood, fuse, weight_grid
-from prepare_data import FILES
+from lingxirec.checkpoints import REVISION
+from lingxirec.data.catalog import info_path, load_catalog, read_split, split_path, train_counts
+from lingxirec.data.prepare import FILES
+from lingxirec.evaluation.comparison import paired_statistics
+from lingxirec.evaluation.ranking import metrics, tally, verify_upstream
+from lingxirec.io import digest, write_json
+from lingxirec.models.neighborhood import PurchaseNeighborhood, fuse, weight_grid
+from lingxirec.paths import DATA, ROOT
 
 RUNS = ROOT / "runs"
 OUT = RUNS / "industrial-hybrid"
-CFG = ROOT / "config/industrial_hybrid.json"
-PARENT_CFG = ROOT / "config/industrial_sid_sft.json"
+CFG = ROOT / "configs/industrial_hybrid.json"
+PARENT_CFG = ROOT / "configs/industrial_sid_sft.json"
 SOURCES = ["generator", "transition", "ease"]
 
 
@@ -404,12 +394,12 @@ def select_or_test(split, cfg, out):
     print(json.dumps({k: v["actual_item"]["10"] for k, v in results.items()}), flush=True)
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("fit", "validate-behavior", "select", "test"))
     parser.add_argument("--config", type=Path, default=CFG)
     parser.add_argument("--out", type=Path, default=OUT)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     args.out.mkdir(exist_ok=True, parents=True)
     cfg = json.loads(args.config.read_text())
     with FileLock(str(args.out / ".hybrid.lock"), timeout=0):
@@ -419,3 +409,7 @@ if __name__ == "__main__":
             validate_behavior(cfg, args.out)
         else:
             select_or_test("valid" if args.command == "select" else "test", cfg, args.out)
+
+
+if __name__ == "__main__":
+    main()

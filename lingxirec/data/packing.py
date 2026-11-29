@@ -10,10 +10,12 @@ import numpy as np
 from filelock import FileLock
 from transformers import AutoTokenizer
 
-from data import FusionSeqRecDataset, SidItemFeatDataset, SidSFTDataset
-from industrial import DATA, ROOT, digest, split_path
-from prepare_data import FILES, NAME
-from sft import TokenExtender
+from lingxirec.data.catalog import split_path
+from lingxirec.data.prepare import FILES, NAME
+from lingxirec.io import digest
+from lingxirec.paths import DATA, ROOT, VENDOR
+from vendor.minionerec.data import FusionSeqRecDataset, SidItemFeatDataset, SidSFTDataset
+from vendor.minionerec.sft import TokenExtender
 
 BASE_ID = "Qwen/Qwen2.5-1.5B-Instruct"
 BASE_REVISION = "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
@@ -96,13 +98,15 @@ def prepare():
     ]
     source_hashes = {p.relative_to(DATA).as_posix(): digest(p) for p in source_paths}
     if any(value != FILES[name] for name, value in source_hashes.items()):
-        raise ValueError("Restore the pinned training, validation and catalog files with prepare_data.py")
+        raise ValueError(
+            "Restore the pinned training, validation and catalog files with python -m lingxirec prepare"
+        )
     recipe = {
         "base_revision": BASE_REVISION,
         "data_sha256": source_hashes,
         "seed": SEED,
         "cutoff": CUTOFF,
-        "templates_sha256": digest(ROOT / "data.py"),
+        "templates_sha256": digest(VENDOR / "data.py"),
         "packing_sha256": digest(Path(__file__)),
     }
     fingerprint = hashlib.sha256(json.dumps(recipe, sort_keys=True).encode()).hexdigest()
@@ -174,9 +178,13 @@ class PackedExamples:
         return {"input_ids": ids, "attention_mask": [1] * len(ids), "labels": [-100] * prefix + ids[prefix:]}
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fetch-base", action="store_true")
-    if parser.parse_args().fetch_base:
+    if parser.parse_args(argv).fetch_base:
         fetch_base()
     print(prepare(), flush=True)
+
+
+if __name__ == "__main__":
+    main()

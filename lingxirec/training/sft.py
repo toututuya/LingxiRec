@@ -22,8 +22,7 @@ from transformers import (
 )
 from transformers.trainer_utils import get_last_checkpoint
 
-from industrial import ROOT, digest, write_json
-from industrial_training_data import (
+from lingxirec.data.packing import (
     BASE,
     BASE_ID,
     BASE_REVISION,
@@ -33,6 +32,8 @@ from industrial_training_data import (
     make_tokenizer,
     prepare,
 )
+from lingxirec.io import digest, write_json
+from lingxirec.paths import ROOT
 
 
 def response_loss(model, inputs, token_count=None):
@@ -102,8 +103,22 @@ def train(args):
         "validation_interval": interval,
     }
     design_path = out / "design.json"
-    if design_path.exists() and json.loads(design_path.read_text()) != design:
-        raise ValueError("Different training design already present in this output directory")
+    if design_path.exists():
+        saved = json.loads(design_path.read_text())
+        previous_input = saved["input_fingerprint"]
+        if previous_input != design["input_fingerprint"] and re.fullmatch("[0-9a-f]{64}", previous_input):
+            # Moving the packing module changes its source hash. Reuse an existing run
+            # identity only when both packed splits and their source data are identical.
+            previous_manifest = cache.parent / previous_input[:16] / "manifest.json"
+            if previous_manifest.is_file():
+                original = json.loads(previous_manifest.read_text())
+                same_inputs = all(
+                    original[key] == data[key] for key in ("base_revision", "data_sha256", "packed_sha256")
+                )
+                if original["fingerprint"] == previous_input and same_inputs:
+                    design["input_fingerprint"] = previous_input
+        if saved != design:
+            raise ValueError("Different training design already present in this output directory")
     best = out / "best"
     if best.exists():
         result = json.loads((best / "lingxi_training.json").read_text())
@@ -216,17 +231,21 @@ def train(args):
     print("Selected step", selected_step, "validation NLL", state.best_metric, flush=True)
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=ROOT / "config/industrial_sft.json")
+    parser.add_argument("--config", type=Path, default=ROOT / "configs/industrial_sft.json")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--micro-batch", type=int, help="Physical batch; effective batch stays fixed")
     parser.add_argument(
         "--smoke", action="store_true", help="Two updates including the longest training rows"
     )
     parser.add_argument("--resume", action="store_true")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     args.out = args.out or ROOT / "runs" / ("industrial-sft-smoke" if args.smoke else "industrial-sft")
     args.out.mkdir(parents=True, exist_ok=True)
     with FileLock(str(args.out / ".train.lock"), timeout=0):
         train(args)
+
+
+if __name__ == "__main__":
+    main()

@@ -3,7 +3,7 @@ import unittest
 import torch
 from transformers import Qwen2Config, Qwen2ForCausalLM
 
-from industrial_sid_model import TiedSidAdapter, collate
+from lingxirec.models.sid_adapter import TiedSidAdapter, collate
 
 
 class SidContinuationTests(unittest.TestCase):

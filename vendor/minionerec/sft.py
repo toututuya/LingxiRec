@@ -1,4 +1,7 @@
-import npu_support
+if __package__:
+    from . import npu_support
+else:
+    import npu_support
 import os
 import sys
 from typing import List
@@ -20,7 +23,10 @@ from torch.optim.lr_scheduler import LambdaLR
 import json
 import torch.nn as nn
 from transformers import AutoModelForCausalLM, AutoTokenizer
-from data import D3Dataset, SFTData, SidSFTDataset, SidItemFeatDataset, FusionSeqRecDataset, PreferenceSFTDataset, UserPreference2sidSFTDataset, TitleHistory2SidSFTDataset
+if __package__:
+    from .data import D3Dataset, SFTData, SidSFTDataset, SidItemFeatDataset, FusionSeqRecDataset, PreferenceSFTDataset, UserPreference2sidSFTDataset, TitleHistory2SidSFTDataset
+else:
+    from data import D3Dataset, SFTData, SidSFTDataset, SidItemFeatDataset, FusionSeqRecDataset, PreferenceSFTDataset, UserPreference2sidSFTDataset, TitleHistory2SidSFTDataset
 import random
 from torch.utils.data import ConcatDataset
 

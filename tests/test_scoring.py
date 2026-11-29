@@ -8,7 +8,8 @@ from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
 
-from industrial import score, tally, train_counts
+from lingxirec.data.catalog import train_counts
+from lingxirec.evaluation.ranking import score, tally
 
 
 class IndustrialScoringTest(unittest.TestCase):
@@ -47,9 +48,9 @@ class IndustrialScoringTest(unittest.TestCase):
             predictions = Path(temp) / "predictions.json"
             predictions.write_text(json.dumps(self.predictions), encoding="utf8")
             with (
-                patch("industrial.load_catalog", return_value=self.catalog),
-                patch("industrial.read_split", return_value=self.rows) as read,
-                patch("industrial.digest", return_value="fixture"),
+                patch("lingxirec.evaluation.ranking.load_catalog", return_value=self.catalog),
+                patch("lingxirec.evaluation.ranking.read_split", return_value=self.rows) as read,
+                patch("lingxirec.evaluation.ranking.digest", return_value="fixture"),
             ):
                 result = score("valid", predictions, 3, isolate_validation=True)
         self.assertEqual([call.args[0] for call in read.call_args_list], ["train", "valid"])
@@ -79,7 +80,7 @@ class ConstrainedDecodingTest(unittest.TestCase):
         import torch
         from transformers import GenerationConfig, LogitsProcessorList, Qwen2Config, Qwen2ForCausalLM
 
-        from evaluate import generate_sid_beams
+        from vendor.minionerec.evaluate import generate_sid_beams
 
         torch.manual_seed(19)
         model = Qwen2ForCausalLM(
@@ -121,7 +122,7 @@ class ConstrainedDecodingTest(unittest.TestCase):
     def test_separate_request_prefixes_and_eos_fallback(self):
         import torch
 
-        from LogitProcessor import ConstrainedLogitsProcessor
+        from vendor.minionerec.LogitProcessor import ConstrainedLogitsProcessor
 
         calls = []
 

@@ -7,18 +7,11 @@ from pathlib import Path
 
 import numpy as np
 
-from industrial import (
-    MODEL,
-    ROOT,
-    digest,
-    info_path,
-    load_catalog,
-    model_identity,
-    read_split,
-    split_path,
-    tally,
-    train_counts,
-)
+from lingxirec.checkpoints import MODEL, model_identity
+from lingxirec.data.catalog import info_path, load_catalog, read_split, split_path, train_counts
+from lingxirec.evaluation.ranking import tally
+from lingxirec.io import digest
+from lingxirec.paths import ROOT
 
 RUNS = ROOT / "runs"
 MODELS = {"published": "industrial-test", "sft": "industrial-sft-test", "grpo": "industrial-grpo-test"}
@@ -151,11 +144,15 @@ def compare(verify_checkpoints=False):
     print(path)
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--verify-checkpoints",
         action="store_true",
         help="Verify parameter deltas and the shared SID vocabulary",
     )
-    compare(parser.parse_args().verify_checkpoints)
+    compare(parser.parse_args(argv).verify_checkpoints)
+
+
+if __name__ == "__main__":
+    main()

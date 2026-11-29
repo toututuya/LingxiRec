@@ -1,11 +1,18 @@
-import npu_support
+if __package__:
+    from . import npu_support
+else:
+    import npu_support
 
 import fire
 import torch
 import json
 from transformers import GenerationConfig, AutoTokenizer, AutoModelForCausalLM, LogitsProcessorList
-from data import EvalSidDataset
-from LogitProcessor import ConstrainedLogitsProcessor
+if __package__:
+    from .data import EvalSidDataset
+    from .LogitProcessor import ConstrainedLogitsProcessor
+else:
+    from data import EvalSidDataset
+    from LogitProcessor import ConstrainedLogitsProcessor
 import random
 
 

@@ -4,7 +4,7 @@ import unittest
 import torch
 from transformers import Qwen2Config, Qwen2ForCausalLM
 
-from industrial_grpo import (
+from lingxirec.models.grpo import (
     CatalogTrie,
     LastBlockPolicy,
     group_rewards,

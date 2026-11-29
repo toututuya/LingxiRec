@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from prepare_data import restore
+from lingxirec.data.prepare import restore
 
 
 class DataRestoreTests(unittest.TestCase):

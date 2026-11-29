@@ -7,9 +7,11 @@ import tempfile
 from pathlib import Path
 from urllib.request import urlopen
 
+from lingxirec.paths import DATA
+
 REVISION = "0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1"
 BASE_URL = f"https://raw.githubusercontent.com/AkaliKong/MiniOneRec/{REVISION}/data/Amazon"
-DEFAULT_DEST = Path(__file__).resolve().parent / "data/Amazon"
+DEFAULT_DEST = DATA
 NAME = "Industrial_and_Scientific"
 SPLIT = f"{NAME}_5_2016-10-2018-11"
 FILES = {
@@ -44,11 +46,11 @@ def restore(relative, expected, dest, source=None):
     return True
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, help="Reuse files from an existing data/Amazon directory")
     parser.add_argument("--dest", type=Path, default=DEFAULT_DEST)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     for name, expected in FILES.items():
         restored = restore(name, expected, args.dest, args.source)
         print("Restored" if restored else "Verified", name)

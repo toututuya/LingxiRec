@@ -13,7 +13,7 @@
 | 补充行为信号 | 用训练记录估计从历史 SID 转移到目标 SID 的概率，近期购买权重更高。这条路径独立给出 50 个候选 |
 | 融合与解码 | 验证集选出生成、转移各 50% 的权重。按倒数名次融合后保留 50 个 SID，映射为具体商品，取前 10 个评测 |
 
-3,686 件商品对应 3,670 个不同的 SID，其中 15 个 SID 各有多件商品。遇到同码时选训练目标中出现最多的商品，频次相同选较小的商品 ID。这个细节会改变命中结果，项目同时报告“码猜对了”和“商品找对了”。[映射与计分实现](industrial.py)
+3,686 件商品对应 3,670 个不同的 SID，其中 15 个 SID 各有多件商品。遇到同码时选训练目标中出现最多的商品，频次相同选较小的商品 ID。这个细节会改变命中结果，项目同时报告“码猜对了”和“商品找对了”。[映射与计分实现](lingxirec/evaluation/ranking.py)
 
 ## 哪个训练步骤带来了改善
 
@@ -33,28 +33,46 @@
 
 ## 怎样运行
 
-以下从仓库根目录执行。只想先弄清评测时，安装轻量依赖即可用构造的碰撞码表验证商品计分，无需下载模型。
+从仓库根目录运行 `python -m lingxirec --help` 可查看全部入口。只想先弄清评测时，安装轻量依赖即可用构造的碰撞码表验证商品计分，无需下载模型。
 
 ```bash
 python -m pip install filelock
-python -m unittest -v test_industrial.IndustrialScoringTest tests.test_prepare_data
+python -m unittest -v tests.test_scoring.IndustrialScoringTest tests.test_prepare_data
 ```
 
-**复测作者检查点**需要可用的 CUDA PyTorch 和推理依赖。准备脚本会下载固定版本的数据、码表和权重并校验。结果写入 `runs/industrial-test/metrics.json`。[实测环境和安装命令](README.zh-CN.md)
+**复测作者检查点**需要可用的 CUDA PyTorch 和推理依赖。使用 Python 3.12，先安装适配本机 CUDA 的 PyTorch 2.7.1，再安装项目依赖。准备脚本会校验数据、码表和权重，结果写入 `runs/industrial-test/metrics.json`。[依赖版本](requirements.txt) · [作者检查点复测](docs/author-checkpoint.md)
 
 ```bash
-python prepare_data.py
-python industrial.py fetch
-python industrial.py run --split test --batch-size 8 --beams 50 --verify-upstream
+python -m pip install -r requirements.txt
+python -m lingxirec prepare
+python -m lingxirec evaluate fetch
+python -m lingxirec evaluate run --split test --batch-size 8 --beams 50 --verify-upstream
 ```
 
-**复现本项目最佳方案**时，先准备通用 Qwen 并完成第一轮 SFT，再进行第二轮 SFT、验证选权重和测试。两轮的训练产物分别位于 `runs/industrial-sft/best`、`runs/industrial-sid-sft/best`。已备齐预测和冻结选择的 Atlas 工作区可用 `python industrial_hybrid.py test` 重新计分。[第一轮逐步命令](docs/industrial-sft.md) · [第二轮训练、融合与复测命令](docs/industrial-continuation.md)
+**复现本项目最佳方案**时，先准备通用 Qwen 并完成第一轮 SFT，再进行第二轮 SFT、验证选权重和测试。两轮的训练产物分别位于 `runs/industrial-sft/best`、`runs/industrial-sid-sft/best`。已备齐预测和冻结选择的 Atlas 工作区可用 `python -m lingxirec hybrid test` 重新计分。[第一轮逐步命令](docs/industrial-sft.md) · [第二轮训练、融合与复测命令](docs/industrial-continuation.md)
+
+## 目录导览
+
+```text
+lingxirec/
+├── data/         下载与核对固定数据，打包监督训练样本
+├── models/       SID 适配器、GRPO 策略、商品转移和 EASE
+├── training/     第一轮 SFT、第二轮 SFT、GRPO 训练入口
+└── evaluation/   生成预测、验证集选权重、按真实商品计分
+configs/          正式实验使用的四份配置
+docs/             模型架构图、实验设计与复现说明
+results/          已完成实验的指标、参数和校验记录
+tests/            LingxiRec 的回归测试
+vendor/minionerec/ 作者的源码、说明、脚本和许可证
+```
+
+下载的数据位于 `data/Amazon/`，模型、缓存和逐请求预测位于 `runs/`。各命令共用这些目录，Git 仓库中保留可复现代码、配置和汇总结果。
 
 | 查找内容 | 实现与配置 |
 | --- | --- |
-| 数据、提示词和码表 | [版本与哈希](prepare_data.py) · [作者任务模板](data.py) |
-| 监督训练、可训练参数与回答掩码 | [第一轮训练](train_industrial.py) · [第二轮训练](train_sid_sft.py) · [模型与损失](industrial_sid_model.py) |
-| 目录约束解码、训练期行为和融合 | [束搜索](evaluate.py) · [行为模型](industrial_neighborhood.py) · [验证选择与正式计分](industrial_hybrid.py) |
-| 复核模型与结果 | [原生生成指标](results/industrial-sid-sft-test.json) · [融合权重](results/industrial-hybrid-selection.json) · [训练配置](config/industrial_sid_sft.json) |
+| 数据、提示词和码表 | [版本与哈希](lingxirec/data/prepare.py) · [作者任务模板](vendor/minionerec/data.py) |
+| 监督训练、可训练参数与回答掩码 | [第一轮训练](lingxirec/training/sft.py) · [第二轮训练](lingxirec/training/sid_sft.py) · [模型与损失](lingxirec/models/sid_adapter.py) |
+| 目录约束解码、训练期行为和融合 | [束搜索](vendor/minionerec/evaluate.py) · [行为模型](lingxirec/models/neighborhood.py) · [验证选择与正式计分](lingxirec/evaluation/hybrid.py) |
+| 复核模型与结果 | [原生生成指标](results/industrial-sid-sft-test.json) · [融合权重](results/industrial-hybrid-selection.json) · [训练配置](configs/industrial_sid_sft.json) |
 
-LingxiRec 基于 MiniOneRec 作者代码快照 `0cbd94d`，复用商品码表、数据模板、目录约束解码和 SID 计分器。项目新增单卡训练、共享商品嵌入适配、行为融合和真实商品对照评测。上游说明和许可证随仓库保留。[MiniOneRec 源码快照](https://github.com/AkaliKong/MiniOneRec/tree/0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1) · [上游原始 README](README.upstream.md) · [许可证](LICENSE)
+LingxiRec 基于 MiniOneRec 作者代码快照 `0cbd94d`，复用商品码表、数据模板、目录约束解码和 SID 计分器。项目新增单卡训练、共享商品嵌入适配、行为融合和真实商品对照评测。上游说明和许可证随仓库保留。[MiniOneRec 源码快照](https://github.com/AkaliKong/MiniOneRec/tree/0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1) · [上游原始 README](vendor/minionerec/README.md) · [许可证](LICENSE)

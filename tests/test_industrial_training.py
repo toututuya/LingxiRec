@@ -8,9 +8,9 @@ import numpy as np
 import torch
 from transformers import Qwen2Config, Qwen2ForCausalLM
 
-from industrial import FILES, model_identity
-from industrial_training_data import PackedExamples
-from train_industrial import response_loss
+from lingxirec.checkpoints import FILES, model_identity
+from lingxirec.data.packing import PackedExamples
+from lingxirec.training.sft import response_loss
 
 
 class IndustrialTrainingTests(unittest.TestCase):

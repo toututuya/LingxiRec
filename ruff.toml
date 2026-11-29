@@ -1,19 +1,9 @@
 target-version = "py312"
 line-length = 110
-extend-exclude = ["runs", "data/Amazon"]
-# Industrial training, evaluation and their tests added by LingxiRec.
-include = [
-    "industrial*.py", "train_industrial*.py", "train_sid_sft.py",
-    "compare_industrial.py", "prepare_data.py", "test_industrial.py",
-    "tests/test_industrial*.py", "tests/test_prepare_data.py", "tests/test_sid_sft.py",
-]
+include = ["lingxirec/**/*.py", "tests/**/*.py"]
 
 [lint]
 select = ["E4", "E7", "E9", "F", "I"]
 
 [lint.isort]
-known-first-party = [
-    "compare_industrial", "data", "industrial", "industrial_grpo", "industrial_hybrid",
-    "industrial_neighborhood", "industrial_sid_model", "industrial_training_data",
-    "prepare_data", "sft", "train_industrial", "train_industrial_grpo", "train_sid_sft",
-]
+known-first-party = ["lingxirec", "vendor"]
