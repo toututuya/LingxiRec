@@ -169,7 +169,11 @@ def train(seed):
                 "active_fraction": totals["informative_groups"] / n,
                 "mean_reward": totals["reward_completion_sum"] / totals["completions"],
                 "mean_kl": totals["kl_prompt_sum"] / n,
-                "mean_policy_loss": totals["objective_prompt_sum"] / n,
+                "mean_policy_loss": (
+                    totals["objective_prompt_sum"] - cfg["kl_beta"] * totals["kl_prompt_sum"]
+                )
+                / n,
+                "mean_total_loss": totals["objective_prompt_sum"] / n,
                 "mean_grad_norm": totals["grad_prompt_sum"] / n,
                 "mean_clip_fraction": totals["clipped_prompt_sum"] / n,
                 "training_seconds": elapsed,
