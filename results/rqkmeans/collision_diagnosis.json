@@ -1,0 +1,81 @@
+{
+  "codebook_sha256": "41f7d2fdc1be6c6eeb0d92afc191072b06b359d3892763d44d2adb61328ffc67",
+  "distinct_embedding_rows": 3675,
+  "items_with_exact_duplicate_embeddings": 22,
+  "prefix_quality": {
+    "1": {
+      "items": 3686,
+      "distinct_sids": 256,
+      "unique_sid_rate": 0.0694519804666305,
+      "collision_groups": 244,
+      "colliding_items": 3674,
+      "collision_rate": 0.9967444384156267,
+      "largest_sid_group": 88
+    },
+    "2": {
+      "items": 3686,
+      "distinct_sids": 1800,
+      "unique_sid_rate": 0.48833423765599565,
+      "collision_groups": 802,
+      "colliding_items": 2688,
+      "collision_rate": 0.7292457948996202,
+      "largest_sid_group": 33
+    },
+    "3": {
+      "items": 3686,
+      "distinct_sids": 2781,
+      "unique_sid_rate": 0.7544763971785133,
+      "collision_groups": 517,
+      "colliding_items": 1422,
+      "collision_rate": 0.38578404774823655,
+      "largest_sid_group": 23
+    },
+    "4": {
+      "items": 3686,
+      "distinct_sids": 3079,
+      "unique_sid_rate": 0.8353228431904504,
+      "collision_groups": 374,
+      "colliding_items": 981,
+      "collision_rate": 0.26614215952251763,
+      "largest_sid_group": 23
+    }
+  },
+  "fourth_layer": 9,
+  "fourth_layer_mse": 0.1858478721168522,
+  "fourth_layer_usage": 1.0,
+  "fourth_layer_iterations": 44,
+  "validation_resolution_ceilings": {
+    "author": {
+      "selectable_catalog_items": 3670,
+      "requests": 4532,
+      "representable_targets": 4443,
+      "unrepresentable_targets": 89,
+      "maximum_product_hr": 0.9803618711385702
+    },
+    "three_level": {
+      "selectable_catalog_items": 2781,
+      "requests": 4532,
+      "representable_targets": 3323,
+      "unrepresentable_targets": 1209,
+      "maximum_product_hr": 0.7332303618711385
+    },
+    "four_level": {
+      "selectable_catalog_items": 3079,
+      "requests": 4532,
+      "representable_targets": 3640,
+      "unrepresentable_targets": 892,
+      "maximum_product_hr": 0.8031774051191527
+    },
+    "collision_suffix": {
+      "selectable_catalog_items": 3686,
+      "requests": 4532,
+      "representable_targets": 4532,
+      "unrepresentable_targets": 0,
+      "maximum_product_hr": 1.0
+    }
+  },
+  "downstream_variant": "collision_suffix",
+  "mapping_relative_to_artifacts": "ablations/collision_suffix/item_to_sid.json",
+  "downstream_mapping_sha256": "b75c5e8d6c93d73fa1482d3e04f480903e7facf4af141ba492558f383a3ed396",
+  "identity_gate": "first of three-level, genuine fourth-level, explicit ordinal suffix with colliding products no more numerous than the author catalog"
+}

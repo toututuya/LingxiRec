@@ -43,6 +43,18 @@ def iterations():
     write_history(RESULTS / "kmeans_iterations.csv", records)
 
 
+def loss_and_ranking(history):
+    decreases = [(a, b) for a, b in zip(history, history[1:]) if b["train_loss"] < a["train_loss"]]
+    discordant = [(a, b) for a, b in decreases if b["product_ndcg10"] <= a["product_ndcg10"]]
+    text = (
+        f"相邻两轮中训练损失下降 {len(decreases)} 次，其中验证商品 NDCG@10 持平或下降 {len(discordant)} 次。"
+    )
+    if discordant:
+        a, b = discordant[0]
+        text += f"第 {a['epoch']} 到 {b['epoch']} 轮的损失从 {a['train_loss']:.4f} 降至 {b['train_loss']:.4f}，NDCG@10 从 {a['product_ndcg10']:.5f} 变为 {b['product_ndcg10']:.5f}。"
+    return text
+
+
 def sft_report():
     import matplotlib
 
@@ -115,7 +127,7 @@ SFT 使用三层 RQ 语义码加组内消歧序号。通用 Qwen2.5-1.5B-Instruc
 
 {text}
 
-Seed 42 在第 {best["epoch"]} 轮取得最佳验证商品 NDCG@10。该轮训练损失为 {best["train_loss"]:.5f}，最后一轮为 {last["train_loss"]:.5f}；对应验证商品 NDCG@10 分别为 {best["product_ndcg10"]:.5f}、{last["product_ndcg10"]:.5f}。模型按验证商品 NDCG@10、商品 HR@10、较低 SID NLL 的顺序选择。连续三轮累计未达到 0.0001 的验证 NDCG 改善时停止，最多十二轮。每 50 次更新及验证前保存优化器、调度器和随机状态，每轮额外保留完整恢复点。
+Seed 42 在第 {best["epoch"]} 轮取得最佳验证商品 NDCG@10。该轮训练损失为 {best["train_loss"]:.5f}，最后一轮为 {last["train_loss"]:.5f}，对应验证商品 NDCG@10 分别为 {best["product_ndcg10"]:.5f}、{last["product_ndcg10"]:.5f}。{loss_and_ranking(s["history"])}模型按验证商品 NDCG@10、商品 HR@10、较低 SID NLL 的顺序选择。连续三轮累计未达到 0.0001 的验证 NDCG 改善时停止，最多十二轮。每 50 次更新及验证前保存优化器、调度器和随机状态，每轮额外保留完整恢复点。
 
 ![逐轮训练损失及完整验证集指标](../../results/rqkmeans/sft/convergence.png)
 
@@ -197,12 +209,12 @@ def final_report():
 | 碰撞是否降低 | 作者码表 31 件商品同码，三层主实验 1,422 件，真正第四层仍有 981 件。显式编号后商品一一对应 |
 | 中心使用是否均衡 | 主实验每层 256 个中心都被使用。第三层最大簇有 957 件商品，簇大小变异系数达 5.73，作者第三层为 0.63 |
 | 文本重建误差是否下降 | 同一文本空间的固定分配三层 MSE 从作者分配的 0.39922 降到 0.21893。作者原生解码 MSE 未知 |
-| 商品 HR@10 是否提高 | 新消歧版 SFT 对比原 SID 最佳 SFT 为 {rows[4]["product_hits10"]} 对 {rows[3]["product_hits10"]}，差 {d:+d} 次；三层主实验没有 Qwen 分数 |
+| 商品 HR@10 是否提高 | 新消歧版 SFT 对比原 SID 最佳 SFT 为 {rows[4]["product_hits10"]} 对 {rows[3]["product_hits10"]}，差 {d:+d} 次。三层主实验在训练前触发停止条件 |
 | 深度有什么作用 | 相同训练期转移模型中，256 中心从两层、三层到四层的验证商品命中@10 为 421、502、531 |
 | 码本大小有什么作用 | 三层 64、128、256 中心的同一转移对照分别为 434、463、502 次商品命中。各大小没有逐个重新训练 Qwen |
 | 多轮 SFT 怎样停止 | seed 42 实际完成 {len(sft["history"])} 轮，按完整验证商品 NDCG@10 选第 {sft["selected"]["epoch"]} 轮。停止原因见逐轮报告 |
 | GRPO 是否有额外收益 | 最佳验证商品 NDCG@10 由 {sft["selected"]["product_ndcg10"]:.5f} 变为 {grpo["selected"]["product_ndcg10"]:.5f}，冻结选择为 {selected.upper()} |
-| 损失能否替代商品指标 | 训练损失包含标题和 SID 的多 token 交叉熵，商品 NDCG 衡量前十个结果的位置。每轮分别实测二者，用后者选模 |
+| 损失能否替代商品指标 | {loss_and_ranking(sft["history"])}每轮使用商品排名选模 |
 
 全目录商品文本参与无监督量化和标题对齐，属于固定目录上的转导式实验。原始交互划分用于所有方法，测试分母保持完整。本公开测试集此前参与 LingxiRec 的开发诊断，此表是固定公开测试集上的开发评估。[冻结的检查点与选择](../../results/rqkmeans/frozen_design.json)
 
