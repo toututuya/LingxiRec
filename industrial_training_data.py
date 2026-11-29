@@ -7,12 +7,13 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-from data import FusionSeqRecDataset, SidItemFeatDataset, SidSFTDataset
 from filelock import FileLock
+from transformers import AutoTokenizer
+
+from data import FusionSeqRecDataset, SidItemFeatDataset, SidSFTDataset
 from industrial import DATA, ROOT, digest, split_path
 from prepare_data import FILES, NAME
 from sft import TokenExtender
-from transformers import AutoTokenizer
 
 BASE_ID = "Qwen/Qwen2.5-1.5B-Instruct"
 BASE_REVISION = "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"

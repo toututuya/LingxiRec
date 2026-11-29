@@ -6,10 +6,11 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from transformers import Qwen2Config, Qwen2ForCausalLM
+
 from industrial import FILES, model_identity
 from industrial_training_data import PackedExamples
 from train_industrial import response_loss
-from transformers import Qwen2Config, Qwen2ForCausalLM
 
 
 class IndustrialTrainingTests(unittest.TestCase):

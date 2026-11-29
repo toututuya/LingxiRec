@@ -284,7 +284,9 @@ def main():
         p.add_argument("--out", type=Path, help="Directory for predictions.json and metrics.json")
         p.add_argument("--beams", type=int, default=50, choices=CUTOFFS)
         p.add_argument("--verify-upstream", action="store_true", help="Cross-check SID metrics with calc.py")
-        p.add_argument("--isolate-validation", action="store_true", help="Read only train and valid during selection")
+        p.add_argument(
+            "--isolate-validation", action="store_true", help="Read only train and valid during selection"
+        )
         if command == "run":
             p.add_argument("--batch-size", type=int, default=8)
             p.add_argument("--model", type=Path, default=MODEL)

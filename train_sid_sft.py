@@ -9,71 +9,20 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from data import EvalSidDataset
 from filelock import FileLock
-from industrial import DATA, ROOT, digest, load_catalog, model_identity, read_split, split_path
-from peft import LoraConfig, get_peft_model
-from prepare_data import FILES
-from torch import nn
-from torch.nn import functional as F
-from train_industrial import write_json
 from transformers import AutoModelForCausalLM, AutoTokenizer, get_cosine_schedule_with_warmup, set_seed
 
-PROJECTIONS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
-
-
-class TiedSidAdapter(nn.Module):
-    def __init__(self, model, ids, cfg):
-        super().__init__()
-        if model.get_input_embeddings().weight.data_ptr() != model.get_output_embeddings().weight.data_ptr():
-            raise ValueError("Expected Qwen tied input and output embeddings")
-        self.adapter = get_peft_model(
-            model,
-            LoraConfig(
-                r=cfg["rank"],
-                lora_alpha=cfg["alpha"],
-                lora_dropout=cfg["dropout"],
-                target_modules=PROJECTIONS,
-                bias="none",
-                task_type="CAUSAL_LM",
-            ),
-        )
-        table = model.get_input_embeddings().weight
-        self.register_buffer("ids", torch.tensor(ids, dtype=torch.long, device=table.device))
-        lookup = torch.full((table.shape[0],), -1, dtype=torch.long, device=table.device)
-        lookup[self.ids] = torch.arange(len(ids), device=table.device)
-        self.register_buffer("lookup", lookup)
-        self.sid_rows = nn.Parameter(table.detach().index_select(0, self.ids).float().clone())
-
-    def answer_logits(self, input_ids, attention_mask, labels):
-        model = self.adapter.get_base_model()
-        embedded = model.get_input_embeddings()(input_ids)
-        index = self.lookup[input_ids]
-        catalog = F.embedding(index.clamp_min(0), self.sid_rows).to(embedded.dtype)
-        inputs = torch.where((index >= 0).unsqueeze(-1), catalog, embedded)
-        hidden = model.model(
-            inputs_embeds=inputs, attention_mask=attention_mask, use_cache=False
-        ).last_hidden_state
-        targets = labels[:, 1:]
-        active = targets.ne(-100)
-        h = hidden[:, :-1][active]
-        logits = model.lm_head(h)
-        return logits.index_copy(1, self.ids, F.linear(h, self.sid_rows.to(h.dtype))).float(), targets[active]
-
-    def loss_sums(self, batch):
-        logits, targets = self.answer_logits(**batch)
-        losses = F.cross_entropy(logits, targets, reduction="none")
-        sid = self.lookup[targets] >= 0
-        return torch.stack((losses.masked_select(sid).sum(), losses.masked_select(~sid).sum()))
-
-    @torch.no_grad()
-    def export(self):
-        native = self.adapter.merge_and_unload(safe_merge=True)
-        table = native.get_input_embeddings().weight
-        table.index_copy_(0, self.ids, self.sid_rows.to(table.dtype))
-        native.tie_weights()
-        native.config.use_cache = True
-        return native
+from data import EvalSidDataset
+from industrial import DATA, ROOT, digest, load_catalog, model_identity, read_split, split_path, write_json
+from industrial_sid_model import (
+    ANSWER_TOKENS,
+    IGNORE_INDEX,
+    SID_TOKENS,
+    SUFFIX_TOKENS,
+    TiedSidAdapter,
+    collate,
+)
+from prepare_data import FILES
 
 
 def examples(split, catalog, tokenizer):
@@ -83,31 +32,20 @@ def examples(split, catalog, tokenizer):
     ds = EvalSidDataset(
         str(split_path(split)), tokenizer, max_len=512, test=False, category="industrial and scientific items"
     )
-    if len(ds) != len(rows) or len(suffix) != 2:
+    if len(ds) != len(rows) or len(suffix) != SUFFIX_TOKENS:
         raise ValueError("Unexpected request count or response suffix")
     result = []
     for index, row in enumerate(rows):
         ex = ds[index]
         gold = targets[row["item_sid"]] + suffix
         if (
-            len(gold) != 5
-            or ex["labels"] != [-100] * (len(ex["input_ids"]) - 5) + gold
-            or ex["input_ids"][-5:] != gold
+            len(gold) != ANSWER_TOKENS
+            or ex["labels"] != [IGNORE_INDEX] * (len(ex["input_ids"]) - ANSWER_TOKENS) + gold
+            or ex["input_ids"][-ANSWER_TOKENS:] != gold
         ):
             raise ValueError(f"Unaligned SID supervision in {split} row {index}")
         result.append(torch.tensor(ex["input_ids"], dtype=torch.long))
     return result
-
-
-def collate(rows, pad, device):
-    width = 8 * math.ceil(max(row.numel() for row in rows) / 8)
-    ids = torch.full((len(rows), width), pad, dtype=torch.long)
-    mask = torch.zeros_like(ids)
-    labels = torch.full_like(ids, -100)
-    for i, row in enumerate(rows):
-        n = row.numel()
-        ids[i, :n], mask[i, :n], labels[i, n - 5 : n] = row, 1, row[-5:]
-    return {"input_ids": ids.to(device), "attention_mask": mask.to(device), "labels": labels.to(device)}
 
 
 @torch.no_grad()
@@ -118,7 +56,10 @@ def validate(net, rows, micro, pad, device):
     for start in range(0, len(rows), micro):
         sums += net.loss_sums(collate(ordered[start : start + micro], pad, device))
     sid, suffix = sums.tolist()
-    return {"sid_nll": sid / (3 * len(rows)), "answer_nll": (sid + suffix) / (5 * len(rows))}
+    return {
+        "sid_nll": sid / (SID_TOKENS * len(rows)),
+        "answer_nll": (sid + suffix) / (ANSWER_TOKENS * len(rows)),
+    }
 
 
 def snapshot(params):
@@ -245,7 +186,7 @@ def train(args):
             for j in range(0, len(rows), micro):
                 parts = net.loss_sums(collate(rows[j : j + micro], tokenizer.pad_token_id, device))
                 loss = (parts[0] + cfg["suffix_weight"] * parts[1]) / (
-                    len(rows) * (3 + 2 * cfg["suffix_weight"])
+                    len(rows) * (SID_TOKENS + SUFFIX_TOKENS * cfg["suffix_weight"])
                 )
                 loss.backward()
                 sums += parts.detach()
@@ -264,7 +205,7 @@ def train(args):
                             "epoch": epoch + 1,
                             "step": epoch * batch_count + i + 1,
                             "of": steps,
-                            "train_sid_nll": round(sc / (3 * len(rows)), 4),
+                            "train_sid_nll": round(sc / (SID_TOKENS * len(rows)), 4),
                             "elapsed_s": round(elapsed + time.monotonic() - start),
                         }
                     ),
@@ -280,8 +221,8 @@ def train(args):
                 "epoch": epoch + 1,
                 "step": (epoch + 1) * batch_count,
                 **metrics,
-                "train_sid_nll": sid_total / (3 * len(training)),
-                "train_answer_nll": (sid_total + suffix_total) / (5 * len(training)),
+                "train_sid_nll": sid_total / (SID_TOKENS * len(training)),
+                "train_answer_nll": (sid_total + suffix_total) / (ANSWER_TOKENS * len(training)),
             }
         )
         print(json.dumps({"validation": records[-1]}), flush=True)

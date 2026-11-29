@@ -77,8 +77,9 @@ class IndustrialScoringTest(unittest.TestCase):
 class ConstrainedDecodingTest(unittest.TestCase):
     def test_serving_beam_scores_ignore_model_specific_generation_defaults(self):
         import torch
-        from evaluate import generate_sid_beams
         from transformers import GenerationConfig, LogitsProcessorList, Qwen2Config, Qwen2ForCausalLM
+
+        from evaluate import generate_sid_beams
 
         torch.manual_seed(19)
         model = Qwen2ForCausalLM(
@@ -119,6 +120,7 @@ class ConstrainedDecodingTest(unittest.TestCase):
 
     def test_separate_request_prefixes_and_eos_fallback(self):
         import torch
+
         from LogitProcessor import ConstrainedLogitsProcessor
 
         calls = []

@@ -1,11 +1,21 @@
 import unittest
 
 import torch
-from train_sid_sft import TiedSidAdapter, collate
 from transformers import Qwen2Config, Qwen2ForCausalLM
+
+from industrial_sid_model import TiedSidAdapter, collate
 
 
 class SidContinuationTests(unittest.TestCase):
+    def test_only_the_five_answer_tokens_receive_labels_after_padding(self):
+        batch = collate([torch.arange(6), torch.arange(9)], pad=99, device="cpu")
+        self.assertEqual(batch["input_ids"].shape, (2, 16))
+        self.assertEqual(batch["attention_mask"].sum(1).tolist(), [6, 9])
+        self.assertEqual(batch["labels"][0].tolist(), [-100, 1, 2, 3, 4, 5] + [-100] * 10)
+        self.assertEqual(batch["labels"][1].tolist(), [-100] * 4 + [4, 5, 6, 7, 8] + [-100] * 7)
+        with self.assertRaisesRegex(ValueError, "prompt"):
+            collate([torch.arange(5)], pad=99, device="cpu")
+
     def test_export_matches_tied_input_and_output_after_real_gradients(self):
         torch.manual_seed(42)
         model = Qwen2ForCausalLM(

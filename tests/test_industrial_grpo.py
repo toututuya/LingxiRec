@@ -2,6 +2,8 @@ import copy
 import unittest
 
 import torch
+from transformers import Qwen2Config, Qwen2ForCausalLM
+
 from industrial_grpo import (
     CatalogTrie,
     LastBlockPolicy,
@@ -13,7 +15,6 @@ from industrial_grpo import (
     validation_features,
     validation_nll,
 )
-from transformers import Qwen2Config, Qwen2ForCausalLM
 
 
 class IndustrialGrpoTests(unittest.TestCase):

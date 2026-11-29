@@ -11,6 +11,17 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 from filelock import FileLock
+from torch.utils.data import Subset
+from transformers import (
+    AutoModelForCausalLM,
+    DataCollatorForSeq2Seq,
+    Trainer,
+    TrainerCallback,
+    TrainingArguments,
+    set_seed,
+)
+from transformers.trainer_utils import get_last_checkpoint
+
 from industrial import ROOT, digest, write_json
 from industrial_training_data import (
     BASE,
@@ -22,16 +33,6 @@ from industrial_training_data import (
     make_tokenizer,
     prepare,
 )
-from torch.utils.data import Subset
-from transformers import (
-    AutoModelForCausalLM,
-    DataCollatorForSeq2Seq,
-    Trainer,
-    TrainerCallback,
-    TrainingArguments,
-    set_seed,
-)
-from transformers.trainer_utils import get_last_checkpoint
 
 
 def response_loss(model, inputs, token_count=None):

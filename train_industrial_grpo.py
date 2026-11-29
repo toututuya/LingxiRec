@@ -9,9 +9,11 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from data import EvalSidDataset
 from filelock import FileLock
-from industrial import DATA, ROOT, digest, load_catalog, model_identity, read_split, split_path
+from transformers import AutoModelForCausalLM, AutoTokenizer, get_cosine_schedule_with_warmup, set_seed
+
+from data import EvalSidDataset
+from industrial import DATA, ROOT, digest, load_catalog, model_identity, read_split, split_path, write_json
 from industrial_grpo import (
     CatalogTrie,
     LastBlockPolicy,
@@ -23,8 +25,6 @@ from industrial_grpo import (
     validation_nll,
 )
 from prepare_data import FILES, NAME
-from train_industrial import write_json
-from transformers import AutoModelForCausalLM, AutoTokenizer, get_cosine_schedule_with_warmup, set_seed
 
 
 def load_examples(split, catalog, encoded, tokenizer):

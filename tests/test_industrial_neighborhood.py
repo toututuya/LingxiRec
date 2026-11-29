@@ -3,6 +3,7 @@ from collections import Counter
 from types import SimpleNamespace
 
 import numpy as np
+
 from industrial_hybrid import choose, history_results, ranks_to_positions, target_arrays
 from industrial_neighborhood import (
     PurchaseNeighborhood,
