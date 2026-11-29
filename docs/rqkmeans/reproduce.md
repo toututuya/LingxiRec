@@ -21,6 +21,7 @@ python -m unittest discover -s tests
 ```bash
 python -m lingxirec.rqkmeans.sft --seed 42 --smoke
 python -m lingxirec.rqkmeans.sft --seed 42
+python -m lingxirec.rqkmeans.export_audit --seed 42 --device cpu
 python -m lingxirec.rqkmeans.report sft
 python -m lingxirec.rqkmeans.grpo --seed 42
 python -m lingxirec.rqkmeans.report grpo

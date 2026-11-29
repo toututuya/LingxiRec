@@ -133,6 +133,10 @@ Seed 42 在第 {best["epoch"]} 轮取得最佳验证商品 NDCG@10。该轮训�
 
 [每轮 NLL、梯度范数、学习率、耗时与商品指标](../../results/rqkmeans/sft/training_history.csv) · [种子 42 汇总和模型哈希](../../results/rqkmeans/sft/seed_42.json)
 """
+    audit_path = directory / "export_audit_seed_42.json"
+    if audit_path.exists():
+        audit = read(audit_path)
+        doc += f"\n从八条固定验证请求比较未合并适配器和实际存盘部署模型，{audit['answer_positions']} 个响应位置的全词表 logits 平均绝对差为 {audit['logit_mean_abs']:.5f}，最大绝对差为 {audit['logit_max_abs']:.5f}，Top-1 一致率为 {audit['top1_agreement']:.2%}。部署后的输入输出 SID 行逐元素一致。此项对照使用 {audit['device']} 上的 BF16 前向。[实测文件](../../results/rqkmeans/sft/export_audit_seed_42.json)\n"
     markdown(DOCS / "sft_convergence.md", doc)
 
 
