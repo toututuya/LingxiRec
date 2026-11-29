@@ -29,7 +29,7 @@ python -m lingxirec.rqkmeans.report grpo
 
 正式测试预先指定 seed 42 的 SFT 及其 GRPO 分支。其他种子复用相同码表、样本、优化器配置和验证选模规则，用于估计训练随机性。资源允许时依次执行 `python -m lingxirec.rqkmeans.sft --seed 43`、`python -m lingxirec.rqkmeans.sft --seed 44`，然后重新运行报告命令聚合验证结果。
 
-中断后重新执行相同命令会恢复最新的模型、优化器、调度器与随机状态。两项训练都在每 50 个批次以及验证前保存进度，并按轮保存检查点。训练、验证、导出与逐请求预测均位于 `runs/rqkmeans/`。测试前，评测命令会核验两项正式检查点及其父子关系，写入冻结选择，再打开测试交互。作者与原 LingxiRec 最佳 SFT 的 50 路预测来自同一工作区的既有实验，逐一校验预测哈希、请求身份和历史计分。如果在新工作区复现，须先依照原实验步骤生成这两份预测。[作者检查点](../author-checkpoint.md) · [原 SID 最佳 SFT](../industrial-continuation.md)
+中断后重新执行相同命令会恢复最新的模型、优化器、调度器与随机状态。两项训练都在每 50 个批次以及验证前保存进度，并按轮保存检查点。训练、验证、导出与逐请求预测均位于 `runs/rqkmeans/`。测试前，评测命令会核验两项正式检查点及其父子关系，写入冻结选择，再打开测试交互。四个生成模型都用同一个解码器重新生成 50 路结果。另对工作区中作者与原 LingxiRec 最佳 SFT 的既有预测核验哈希、请求身份、历史计分，报告前十集合重叠率与命中差异。如果在新工作区复现，须先依照原实验步骤生成这两份预测。[作者检查点](../author-checkpoint.md) · [原 SID 最佳 SFT](../industrial-continuation.md)
 
 ```bash
 python -m lingxirec.rqkmeans.compare final --seed 42

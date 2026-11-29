@@ -192,6 +192,15 @@ def grpo_report():
 def final_report():
     with (RESULTS / "final_comparison.csv").open(encoding="utf8", newline="") as f:
         rows = list(csv.DictReader(f))
+    with (RESULTS / "decoder_comparison.csv").open(encoding="utf8", newline="") as f:
+        replay = list(csv.DictReader(f))
+    parity = (
+        "。".join(
+            f"{r['model']} 的历史商品命中@10 为 {r['legacy_product_hits10']}，统一解码得到 {r['common_product_hits10']}，前十候选集合平均重叠率 {float(r['mean_top10_overlap']):.2%}"
+            for r in replay
+        )
+        + "。"
+    )
     names = [
         "训练热门",
         "一阶商品转移",
@@ -220,6 +229,8 @@ def final_report():
 {table}
 
 所有模型共享原始 4,533 个测试请求，每个请求只有一个真实目标。商品热度、转移概率及同码代表均只从训练交互统计。商品原生基线直接输出商品，其 SID 指标由相同 50 个商品槽投影得到，这两行的碰撞差值来自该投影。生成模型输出 50 个不同合法 SID，每码按训练频次解出一件商品。碰撞损失为同一截断上 SID 命中而商品未命中的请求数。覆盖率统计全测试集 Top 50 去重商品数除以 3,686。[全部 cutoff、命中数、排名和覆盖率](../../results/rqkmeans/final_comparison.csv)
+
+四个生成模型都使用同一套 BF16 SDPA 前向、完整词表归一化、trie、50 路束搜索和换行/EOS 计分。历史预测另按原请求和 SHA-256 核验。{parity}[历史与统一解码的逐模型对照](../../results/rqkmeans/decoder_comparison.csv)
 
 ## 实验回答了什么
 

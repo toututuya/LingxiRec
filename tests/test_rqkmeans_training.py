@@ -101,34 +101,35 @@ class NewSidTrainingTests(unittest.TestCase):
         codes = [(a, b, 15, d) for a in (9, 10, 11) for b in (12, 13) for d in (16, 17)]
         trie = BeamTrie(codes, "cpu")
         tails = [4, 2]
-        actual = beam_batch(model, prompts, trie, tails, 0, 3)
-        ids, mask = left_pad(prompts, 0, "cpu")
+        for beams in (3, 4):
+            actual = beam_batch(model, prompts, trie, tails, 0, beams)
+            ids, mask = left_pad(prompts, 0, "cpu")
 
-        def allowed(request, tokens):
-            prefix = tuple(tokens[ids.shape[1] :].tolist())
-            if len(prefix) >= 4:
-                return [tails[min(len(prefix) - 4, 1)]]
-            return sorted({s[len(prefix)] for s in codes if s[: len(prefix)] == prefix})
+            def allowed(request, tokens):
+                prefix = tuple(tokens[ids.shape[1] :].tolist())
+                if len(prefix) >= 4:
+                    return [tails[min(len(prefix) - 4, 1)]]
+                return sorted({s[len(prefix)] for s in codes if s[: len(prefix)] == prefix})
 
-        config = GenerationConfig(
-            num_beams=3,
-            num_return_sequences=3,
-            max_new_tokens=6,
-            do_sample=False,
-            length_penalty=0.0,
-            pad_token_id=0,
-            eos_token_id=2,
-            bos_token_id=1,
-        )
-        reference = model.generate(
-            ids,
-            attention_mask=mask,
-            generation_config=config,
-            use_model_defaults=False,
-            prefix_allowed_tokens_fn=allowed,
-        )[:, ids.shape[1] : ids.shape[1] + 4]
-        decoded = [trie.leaves[j] for row in actual for j in row]
-        self.assertEqual(decoded, [tuple(v) for v in reference.tolist()])
+            config = GenerationConfig(
+                num_beams=beams,
+                num_return_sequences=beams,
+                max_new_tokens=6,
+                do_sample=False,
+                length_penalty=0.0,
+                pad_token_id=0,
+                eos_token_id=2,
+                bos_token_id=1,
+            )
+            reference = model.generate(
+                ids,
+                attention_mask=mask,
+                generation_config=config,
+                use_model_defaults=False,
+                prefix_allowed_tokens_fn=allowed,
+            )[:, ids.shape[1] : ids.shape[1] + 4]
+            decoded = [trie.leaves[j] for row in actual for j in row]
+            self.assertEqual(decoded, [tuple(v) for v in reference.tolist()])
         tree = CatalogTrie(codes, "cpu")
         policy = LastBlockPolicy(model, tree, rank=2, alpha=4)
         rollout = sample_group(policy, prompts, 8, torch.Generator().manual_seed(2), policy.weight, 0)

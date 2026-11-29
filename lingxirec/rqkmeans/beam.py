@@ -115,8 +115,8 @@ def requests(folder, split, limit=None):
 
 
 class Evaluator:
-    def __init__(self, folder, split, tokenizer, catalog, device, limit=None):
-        self.prompts, self.targets = requests(folder, split, limit)
+    def __init__(self, folder, split, tokenizer, catalog, device, limit=None, *, request_data=None):
+        self.prompts, self.targets = requests(folder, split, limit) if request_data is None else request_data
         self.frequency = Counter(np.load(folder / "train_items.npy").tolist())
         self.codes = {item: tuple(tokenizer.convert_tokens_to_ids(sid)) for item, sid in catalog.items()}
         self.trie = BeamTrie(self.codes.values(), device)
