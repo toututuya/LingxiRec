@@ -1,0 +1,15 @@
+{
+  "signal": "SIGSEGV",
+  "epoch": 6,
+  "completed_updates_in_epoch": 100,
+  "next_update_in_epoch": 101,
+  "global_optimizer_updates": 1805,
+  "finished_validation_epochs": 5,
+  "mapping_sha256": "b75c5e8d6c93d73fa1482d3e04f480903e7facf4af141ba492558f383a3ed396",
+  "resume_state_sha256": "d7c6ae38ec1f17483c22751251b31a7a57e7d196868b01ee1284e1846d0ee412",
+  "trainable_parameters_finite": true,
+  "optimizer_state_present": true,
+  "cpu_and_cuda_rng_restored_by_trainer": true,
+  "topology": "same single RTX 4090, same effective batch, seed, schedule and objective",
+  "cause": "Native process exited with signal 11. Kernel diagnostics were unavailable to the research account."
+}

@@ -1,0 +1,18 @@
+{
+  "seed": 42,
+  "smoke": false,
+  "epoch": 4,
+  "device": "cpu",
+  "precision": "BF16 forward, FP32 comparisons",
+  "requests": 8,
+  "answer_positions": 48,
+  "vocabulary": 152456,
+  "logit_mean_abs": 0.07843629270792007,
+  "logit_rms": 0.1273987740278244,
+  "logit_max_abs": 2.25,
+  "top1_agreement": 1.0,
+  "unmerged_answer_nll": 1.58433997631073,
+  "served_answer_nll": 1.5813692808151245,
+  "identical_tied_sid_rows": true,
+  "checkpoint_sha256": "0a69c942ddaced07d30e61b3dce9c0308e9224cb140d3d12962501effbd0185d"
+}
