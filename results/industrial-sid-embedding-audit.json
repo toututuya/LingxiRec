@@ -1,0 +1,27 @@
+{
+  "catalog_sids": 3670,
+  "distinct_token_rows": 560,
+  "unordered_distinct_pairs": 156520,
+  "parameter": "model.embed_tokens.weight",
+  "calculation": "Load the shared input rows, convert to float32, L2-normalize each row, and take the linear median over the strict upper triangle of the cosine matrix.",
+  "models": {
+    "previous_sft": {
+      "model_revision": "lingxirec-sft-0e67b497ec3aa67fa0445264afa02795761634401771573dca7acb8ea1580cad",
+      "checkpoint_sha256": "0e67b497ec3aa67fa0445264afa02795761634401771573dca7acb8ea1580cad",
+      "source_dtype": "bfloat16",
+      "median_pair_cosine": 0.9084159135818481
+    },
+    "generator": {
+      "model_revision": "lingxirec-sid_sft-e42b87bf809914d503685cfac84feae38744b067f55e67a90fe9d4a9264533b0",
+      "checkpoint_sha256": "e42b87bf809914d503685cfac84feae38744b067f55e67a90fe9d4a9264533b0",
+      "source_dtype": "bfloat16",
+      "median_pair_cosine": 0.20847904682159424
+    },
+    "published": {
+      "model_revision": "365a03fc6601ed36abd69cc9a0a59025a3d31cdc",
+      "checkpoint_sha256": "57531f3d80db89634368829980fbf077938e55a2c5c3f028d943e31e0bf86b55",
+      "source_dtype": "bfloat16",
+      "median_pair_cosine": 0.6139858365058899
+    }
+  }
+}

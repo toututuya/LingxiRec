@@ -11,6 +11,44 @@
 - 用加权倒数排名融合三个列表，每路最多 50 个候选，最终交付 50 个。三个权重以 0.25 为步长且和为 1，共 15 种固定组合。以验证集真实商品 NDCG@10 选权重，同分依次比较真实商品 HR@10、生成器权重、转移权重。分别保留纯生成、最佳纯行为组合以及至少包含一个行为分支的最佳生成融合，再记录全局验证选择。固定这些配置后才打开本轮的测试预测。[融合配置](../config/industrial_hybrid.json)
 - 每个请求只返回一个 SID 对应的一件真实商品，沿用之前的训练期频次规则处理同码，保留全部 4,533 个测试请求。SID 指标由作者原版计分器复核，真实商品和 SID 的差值使用 2,000 次按用户配对的 Bootstrap。官方测试集在上一轮已经测过，本轮只据验证集挑选参数。
 
+## 正式训练与检查点
+
+11 月 28 日的作业最后记录到第 225 步，首轮检查点尚未写入。以下结果来自 11 月 29 日在 RTX 4090 上从同一独立 SFT 权重完整重跑的一次实验，种子为 42。训练与逐轮验证用时 27.6 分钟，完成 1,136 次更新，GPU 张量峰值为 12.43 GiB。19,324,928 个参数参与优化，选中检查点的商品嵌入有 859,497 个标量发生变化。[训练清单、配置与权重 SHA-256](../results/industrial-sid-sft-training.json)
+
+| 轮次 | 更新步 | 训练 SID NLL | 验证 SID NLL |
+|---:|---:|---:|---:|
+| 0 | 0 | — | 4.15159 |
+| 1 | 284 | 3.31251 | 3.15084 |
+| 2 | 568 | 2.48419 | 2.80308 |
+| 3 | 852 | 2.14099 | **2.60998** |
+| 4 | 1,136 | 1.82471 | 2.69125 |
+
+第四轮训练 NLL 继续下降，验证 NLL 回升。按预定规则导出第 852 步的原生 Qwen 检查点至 `runs/industrial-sid-sft/best`。对目录中 560 个商品 token 的共享嵌入逐行归一化，156,520 对不同向量的余弦相似度中位数在原 SFT、新 SFT、作者权重上分别为 0.9084、0.2085、0.6140。这个诊断显示商品向量的相似程度发生了变化。训练提示、可训练层和商品行学习率同时改变，单项对推荐效果的贡献仍需独立消融才能判定。[嵌入统计和三个权重签名](../results/industrial-sid-embedding-audit.json)
+
+以下代码可在项目根目录复算三个中位数。
+
+```python
+from pathlib import Path
+
+import torch
+from safetensors import safe_open
+from transformers import AutoTokenizer
+
+from industrial import MODEL, load_catalog
+
+torch.set_num_threads(2)
+sids = sorted(set(load_catalog().values()))
+for folder in (Path("runs/industrial-sft/best"), Path("runs/industrial-sid-sft/best"), MODEL):
+    tokenizer = AutoTokenizer.from_pretrained(folder, local_files_only=True)
+    codes = tokenizer(sids, add_special_tokens=False)["input_ids"]
+    ids = torch.tensor(sorted({token for code in codes for token in code}))
+    with safe_open(folder / "model.safetensors", framework="pt", device="cpu") as weights:
+        rows = weights.get_tensor("model.embed_tokens.weight").index_select(0, ids).float()
+    rows = torch.nn.functional.normalize(rows, dim=1)
+    i, j = torch.triu_indices(len(rows), len(rows), offset=1)
+    print(folder, torch.quantile((rows @ rows.T)[i, j], 0.5).item())
+```
+
 ## 在 CPU 上单独验证行为模型
 
 在 4,532 条验证交互中，236 次的目标商品出现在该请求的最近购买历史里。下表使用真实商品 ID 匹配，保留所有请求。定向转移比上一轮的一阶转移多命中 30 次，22 次净增来自重复购买。整体 NDCG@10 微降，历史外商品的命中增长也较小。[验证指标、分组分母和数据签名](../results/industrial-behavior-valid.json)

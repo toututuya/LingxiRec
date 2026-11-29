@@ -1,0 +1,83 @@
+{
+  "training_stage": "sid_sft",
+  "parent_sft_sha256": "0e67b497ec3aa67fa0445264afa02795761634401771573dca7acb8ea1580cad",
+  "base_id": "Qwen/Qwen2.5-1.5B-Instruct",
+  "base_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "data_sha256": {
+    "train/Industrial_and_Scientific_5_2016-10-2018-11.csv": "da5f2af4f5047e18023dd4792f65a48bd7c8eab90447dd682fb48ca255d25f8c",
+    "valid/Industrial_and_Scientific_5_2016-10-2018-11.csv": "12bbb02bced0bd754a8b4e0f9ca4086416e30d12b0b73a2c95e7b195dd67385a",
+    "index/Industrial_and_Scientific.index.json": "53f1aefbe8b8aa774326c122606c6525300c5a325e7b78817739d465aeb335f8"
+  },
+  "config": {
+    "parent_sft_sha256": "0e67b497ec3aa67fa0445264afa02795761634401771573dca7acb8ea1580cad",
+    "seed": 42,
+    "epochs": 4,
+    "effective_batch": 128,
+    "micro_batch": 16,
+    "rank": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "lora_lr": 0.0003,
+    "sid_lr": 0.001,
+    "weight_decay": 0.01,
+    "warmup_fraction": 0.05,
+    "suffix_weight": 0.25,
+    "max_grad_norm": 1.0,
+    "selection": "minimum full validation three-SID-token NLL among trained epochs",
+    "test_beams": 50
+  },
+  "micro_batch": 16,
+  "smoke": false,
+  "training_examples": 36259,
+  "validation_examples": 4532,
+  "updates_completed": 1136,
+  "selected_step": 852,
+  "selected_epoch": 3,
+  "initial_validation": {
+    "sid_nll": 4.151589736197758,
+    "answer_nll": 2.4909716401581403
+  },
+  "validation": [
+    {
+      "epoch": 1,
+      "step": 284,
+      "sid_nll": 3.1508424115833304,
+      "answer_nll": 1.8907254755339977,
+      "train_sid_nll": 3.3125063312114285,
+      "train_answer_nll": 1.9881296726655167
+    },
+    {
+      "epoch": 2,
+      "step": 568,
+      "sid_nll": 2.8030832626778226,
+      "answer_nll": 1.6819364933039445,
+      "train_sid_nll": 2.4841904728352375,
+      "train_answer_nll": 1.490731190947537
+    },
+    {
+      "epoch": 3,
+      "step": 852,
+      "sid_nll": 2.6099796769337713,
+      "answer_nll": 1.5660220675286272,
+      "train_sid_nll": 2.14098725656053,
+      "train_answer_nll": 1.2846518889727716
+    },
+    {
+      "epoch": 4,
+      "step": 1136,
+      "sid_nll": 2.691247197942686,
+      "answer_nll": 1.6147889254084162,
+      "train_sid_nll": 1.8247080816357664,
+      "train_answer_nll": 1.0948885253709433
+    }
+  ],
+  "trainable_parameters": 19324928,
+  "sid_parameters": 860160,
+  "sid_token_count": 560,
+  "sid_embedding_delta_l2": 17.32693862915039,
+  "changed_sid_elements": 859497,
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "max_gpu_allocated_bytes": 13342803456,
+  "training_elapsed_s": 1656.8715648789948,
+  "checkpoint_sha256": "e42b87bf809914d503685cfac84feae38744b067f55e67a90fe9d4a9264533b0"
+}
