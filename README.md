@@ -1,6 +1,6 @@
 # LingxiRec · 灵犀推荐
 
-给定用户按时间排列的购买历史，预测下一件商品。LingxiRec 在 Amazon Reviews 2018 的 Industrial and Scientific 品类上，把商品表示为三个有顺序的 token，也就是语义 ID（SID）。Qwen 逐个生成这三个 token，再把候选 SID 映射回可推荐的商品。[模型架构与源码导读](docs/architecture.md) · [正式实验报告](docs/industrial-continuation.md)
+给定用户按时间排列的购买历史，预测下一件商品。LingxiRec 在 Amazon Reviews 2018 的 Industrial and Scientific 品类上，沿用作者码表的模型把商品表示为三个有顺序的 token，也就是语义 ID（SID）。Qwen 逐个生成商品 token，再把候选 SID 映射回可推荐的商品。[模型架构与源码导读](docs/architecture.md) · [正式实验报告](docs/industrial-continuation.md)
 
 ![LingxiRec 架构。历史商品 SID 分别进入 Qwen 生成器与定向转移模型，两路各出 50 个 SID，经等权融合后按训练期频次映射为真实商品。](docs/figures/lingxirec.png)
 
@@ -72,8 +72,9 @@ lingxirec/
 ├── data/         下载与核对固定数据，打包监督训练样本
 ├── models/       SID 适配器、GRPO 策略、商品转移和 EASE
 ├── training/     第一轮 SFT、第二轮 SFT、GRPO 训练入口
-└── evaluation/   生成预测、验证集选权重、按真实商品计分
-configs/          正式实验使用的四份配置
+├── evaluation/   生成预测、验证集选权重、按真实商品计分
+└── rqkmeans/     自建商品码、碰撞消融、完整验证与冻结测试
+configs/          原 SID 实验及新码表训练的配置
 docs/             模型架构图、实验设计与复现说明
 results/          已完成实验的指标、参数和校验记录
 tests/            LingxiRec 的回归测试

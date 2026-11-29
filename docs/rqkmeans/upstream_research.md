@@ -2,7 +2,7 @@
 
 OneRec 原论文把与行为分布对齐的多模态视频向量逐层量化，每层分配中心、从当前残差中减去中心，下一层再编码剩余误差。论文的均衡算法随机初始化中心，分配时限制簇容量，实验使用三层、每层 8,192 个中心。这是快手视频规模的设置。[原论文 §3.1、算法 1 与 §4](https://arxiv.org/html/2502.18965v1)
 
-后续 OpenOneRec 的公开 tokenizer 存储逐层中心。训练端用 FAISS 欧氏 K-means，检索最近中心并更新残差；推理端用逐层最近中心编码，按层相加还原向量。公开脚本与论文的容量约束需要分别记录。[模型源码](https://github.com/Kuaishou-OneRec/OpenOneRec/blob/main/tokenizer/res_kmeans.py) · [训练入口](https://github.com/Kuaishou-OneRec/OpenOneRec/blob/main/tokenizer/train_res_kmeans.py)
+后续 OpenOneRec 的公开 tokenizer 存储逐层中心。训练端用 FAISS 欧氏 K-means，检索最近中心并更新残差。推理端用逐层最近中心编码，按层相加还原向量。公开脚本与论文的容量约束需要分别记录。[模型源码](https://github.com/Kuaishou-OneRec/OpenOneRec/blob/main/tokenizer/res_kmeans.py) · [训练入口](https://github.com/Kuaishou-OneRec/OpenOneRec/blob/main/tokenizer/train_res_kmeans.py)
 
 | 参照实现 | 具体做法 |
 | --- | --- |
