@@ -49,6 +49,16 @@ for folder in (Path("runs/industrial-sft/best"), Path("runs/industrial-sid-sft/b
     print(folder, torch.quantile((rows @ rows.T)[i, j], 0.5).item())
 ```
 
+## 验证集确定的融合权重
+
+在 4,532 条验证交互上，从预先定义的 15 组权重中按真实商品 NDCG@10 选择。全局最优组合使用 50% 生成器、50% 定向转移、0% EASE。程序先保存验证预测的文件签名、权重对应的分支顺序和最终权重，再启动测试解码。[全部 15 组验证结果](../results/industrial-hybrid-selection.json) · [原生生成器验证结果](../results/industrial-sid-sft-valid.json) · [行为模型拟合清单](../results/industrial-neighborhood-fit.json)
+
+| 验证方法 | 权重（生成 / 定向转移 / EASE） | 真实商品命中@10 | 商品 HR@10 | 商品 NDCG@10 |
+|---|---|---:|---:|---:|
+| 纯生成器 | 1 / 0 / 0 | 655 | 14.45% | 0.10884 |
+| 定向转移 | 0 / 1 / 0 | 661 | 14.59% | 0.10966 |
+| 生成与定向转移融合 | 0.5 / 0.5 / 0 | 717 | 15.82% | 0.11739 |
+
 ## 在 CPU 上单独验证行为模型
 
 在 4,532 条验证交互中，236 次的目标商品出现在该请求的最近购买历史里。下表使用真实商品 ID 匹配，保留所有请求。定向转移比上一轮的一阶转移多命中 30 次，22 次净增来自重复购买。整体 NDCG@10 微降，历史外商品的命中增长也较小。[验证指标、分组分母和数据签名](../results/industrial-behavior-valid.json)

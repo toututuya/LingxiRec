@@ -1,0 +1,29 @@
+{
+  "config": {
+    "seed": 42,
+    "catalog_candidates_per_source": 50,
+    "history_decay": 0.7,
+    "transition_prior_count": 8.0,
+    "ease_l2": 50.0,
+    "rrf_offset": 10.0,
+    "weight_grid_denominator": 4,
+    "selection_metric": "validation actual_item NDCG@10",
+    "tie_break": [
+      "actual_item HR@10",
+      "generator weight",
+      "transition weight"
+    ],
+    "bootstrap_replicates": 2000
+  },
+  "sources": {
+    "train/Industrial_and_Scientific_5_2016-10-2018-11.csv": "da5f2af4f5047e18023dd4792f65a48bd7c8eab90447dd682fb48ca255d25f8c",
+    "info/Industrial_and_Scientific_5_2016-10-2018-11.txt": "bdc51fd9636e361db095c84de4e2650b3dd9606812c92e7a01f3b77c5c1a84f7",
+    "index/Industrial_and_Scientific.index.json": "53f1aefbe8b8aa774326c122606c6525300c5a325e7b78817739d465aeb335f8"
+  },
+  "train_requests": 36259,
+  "train_users": 7034,
+  "catalog_sids": 3670,
+  "weights_sha256": "20cc0887a098cdc80c4a8f04fd7e63ff6d989f5629003691b1160a778292a8f5",
+  "size_bytes": 108089848,
+  "fit_elapsed_s": 3.1771097950004332
+}
