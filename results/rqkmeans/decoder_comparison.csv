@@ -1,0 +1,3 @@
+model,requests,legacy_product_hits10,common_product_hits10,legacy_product_ndcg10,common_product_ndcg10,mean_top10_overlap,identical_ordered_top10,identical_ordered_top50
+MiniOneRec public,4533,633,638,0.10032049534324852,0.10093579659521998,0.9761747187293184,1522,0
+LingxiRec previous SFT,4533,642,644,0.09920868464209207,0.09941731859605914,0.9589013898080742,543,0

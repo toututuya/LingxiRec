@@ -1,0 +1,30 @@
+{
+  "seed": 42,
+  "variant": "collision_suffix",
+  "mapping": "b75c5e8d6c93d73fa1482d3e04f480903e7facf4af141ba492558f383a3ed396",
+  "model_selection": "sft",
+  "models": {
+    "sft": {
+      "model_sha256": "0a69c942ddaced07d30e61b3dce9c0308e9224cb140d3d12962501effbd0185d",
+      "validation_epoch": 4,
+      "validation_ndcg10": 0.11233817472394388
+    },
+    "grpo": {
+      "model_sha256": "6394fe1bdafe7ab68460843e17911a4f7e2fe75bba76faa9bbd4558cac6897b2",
+      "validation_epoch": 1,
+      "validation_ndcg10": 0.1114994662870737
+    },
+    "author": {
+      "model_revision": "365a03fc6601ed36abd69cc9a0a59025a3d31cdc",
+      "model_sha256": "57531f3d80db89634368829980fbf077938e55a2c5c3f028d943e31e0bf86b55"
+    },
+    "previous_sft": {
+      "model_revision": "lingxirec-sid_sft-e42b87bf809914d503685cfac84feae38744b067f55e67a90fe9d4a9264533b0",
+      "model_sha256": "e42b87bf809914d503685cfac84feae38744b067f55e67a90fe9d4a9264533b0"
+    }
+  },
+  "decode": 50,
+  "decoder": "shared full-vocabulary constrained beam, BF16 SDPA, length penalty zero, newline/EOS scored",
+  "config_sha256": "c2643ea8d4004b69696581bd46b9b020b41d248df971c1d12abc6d0860efe7f9",
+  "representative": "highest training target count, then smallest numeric product ID"
+}

@@ -1,0 +1,148 @@
+{
+  "additional_seeds": "deferred",
+  "completed": [
+    42
+  ],
+  "deferred": [
+    43,
+    44
+  ],
+  "during_cpu_export_audit": [
+    {
+      "utc": "2026-11-29T09:31:22.507787+00:00",
+      "gpus": [
+        {
+          "index": 0,
+          "device": "NVIDIA GeForce RTX 5090",
+          "total_mib": 32607,
+          "free_mib": 9387,
+          "utilization_pct": 99
+        },
+        {
+          "index": 1,
+          "device": "NVIDIA GeForce RTX 4090",
+          "total_mib": 24564,
+          "free_mib": 19896,
+          "utilization_pct": 83
+        }
+      ]
+    },
+    {
+      "utc": "2026-11-29T09:31:30.544224+00:00",
+      "gpus": [
+        {
+          "index": 0,
+          "device": "NVIDIA GeForce RTX 5090",
+          "total_mib": 32607,
+          "free_mib": 9387,
+          "utilization_pct": 99
+        },
+        {
+          "index": 1,
+          "device": "NVIDIA GeForce RTX 4090",
+          "total_mib": 24564,
+          "free_mib": 19896,
+          "utilization_pct": 87
+        }
+      ]
+    },
+    {
+      "utc": "2026-11-29T09:31:38.576070+00:00",
+      "gpus": [
+        {
+          "index": 0,
+          "device": "NVIDIA GeForce RTX 5090",
+          "total_mib": 32607,
+          "free_mib": 9387,
+          "utilization_pct": 100
+        },
+        {
+          "index": 1,
+          "device": "NVIDIA GeForce RTX 4090",
+          "total_mib": 24564,
+          "free_mib": 19896,
+          "utilization_pct": 85
+        }
+      ]
+    }
+  ],
+  "after_official_evaluation": [
+    {
+      "utc": "2026-11-29T09:57:41.907878+00:00",
+      "gpus": [
+        {
+          "index": 0,
+          "device": "NVIDIA GeForce RTX 5090",
+          "total_mib": 32607,
+          "free_mib": 9387,
+          "utilization_pct": 99
+        },
+        {
+          "index": 1,
+          "device": "NVIDIA GeForce RTX 4090",
+          "total_mib": 24564,
+          "free_mib": 19896,
+          "utilization_pct": 89
+        }
+      ]
+    },
+    {
+      "utc": "2026-11-29T09:57:49.940226+00:00",
+      "gpus": [
+        {
+          "index": 0,
+          "device": "NVIDIA GeForce RTX 5090",
+          "total_mib": 32607,
+          "free_mib": 9387,
+          "utilization_pct": 99
+        },
+        {
+          "index": 1,
+          "device": "NVIDIA GeForce RTX 4090",
+          "total_mib": 24564,
+          "free_mib": 19896,
+          "utilization_pct": 98
+        }
+      ]
+    },
+    {
+      "utc": "2026-11-29T09:57:57.971124+00:00",
+      "gpus": [
+        {
+          "index": 0,
+          "device": "NVIDIA GeForce RTX 5090",
+          "total_mib": 32607,
+          "free_mib": 9387,
+          "utilization_pct": 99
+        },
+        {
+          "index": 1,
+          "device": "NVIDIA GeForce RTX 4090",
+          "total_mib": 24564,
+          "free_mib": 19896,
+          "utilization_pct": 94
+        }
+      ]
+    },
+    {
+      "utc": "2026-11-29T09:58:06.003743+00:00",
+      "gpus": [
+        {
+          "index": 0,
+          "device": "NVIDIA GeForce RTX 5090",
+          "total_mib": 32607,
+          "free_mib": 9387,
+          "utilization_pct": 99
+        },
+        {
+          "index": 1,
+          "device": "NVIDIA GeForce RTX 4090",
+          "total_mib": 24564,
+          "free_mib": 19896,
+          "utilization_pct": 91
+        }
+      ]
+    }
+  ],
+  "basis": "Other shared workloads were active on both GPUs during two intervals without LingxiRec GPU use. The conditional 43/44 SFT repeats were deferred. Measurements describe utilization during these intervals, not a memory shortfall."
+}

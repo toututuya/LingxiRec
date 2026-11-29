@@ -1,0 +1,72 @@
+{
+  "stage": "sampling_only",
+  "split": "train",
+  "requests": 1024,
+  "population": 36259,
+  "audit_seed": 7143,
+  "batch_size": 8,
+  "train_file_sha256": "da5f2af4f5047e18023dd4792f65a48bd7c8eab90447dd682fb48ca255d25f8c",
+  "selected_row_indices_sha256": "8e66ebf53493e4c8dc6794a88f27ebc5385e4cbbca072d5c815fa904aecf03c1",
+  "sft_parent_sha256": "0a69c942ddaced07d30e61b3dce9c0308e9224cb140d3d12962501effbd0185d",
+  "train_updates": 0,
+  "groups": {
+    "independent_8": {
+      "width": 8,
+      "mean_distinct_products": 7.078125,
+      "target_slots": 778,
+      "all_miss_groups": 832,
+      "all_hit_groups": 49,
+      "mixed_groups": 143,
+      "mixed_fraction": 0.1396484375
+    },
+    "sampled_beam_8": {
+      "width": 8,
+      "mean_distinct_products": 8.0,
+      "target_slots": 265,
+      "all_miss_groups": 759,
+      "all_hit_groups": 0,
+      "mixed_groups": 265,
+      "mixed_fraction": 0.2587890625
+    },
+    "independent_16": {
+      "width": 16,
+      "mean_distinct_products": 13.515625,
+      "target_slots": 1546,
+      "all_miss_groups": 797,
+      "all_hit_groups": 41,
+      "mixed_groups": 186,
+      "mixed_fraction": 0.181640625
+    },
+    "sampled_beam_16": {
+      "width": 16,
+      "mean_distinct_products": 16.0,
+      "target_slots": 337,
+      "all_miss_groups": 687,
+      "all_hit_groups": 0,
+      "mixed_groups": 337,
+      "mixed_fraction": 0.3291015625
+    }
+  },
+  "paired_changes": {
+    "independent_8_to_sampled_beam_8": {
+      "gained_mixed": 143,
+      "lost_mixed": 21,
+      "delta_fraction": 0.119140625
+    },
+    "independent_16_to_sampled_beam_16": {
+      "gained_mixed": 172,
+      "lost_mixed": 21,
+      "delta_fraction": 0.1474609375
+    },
+    "sampled_beam_8_to_sampled_beam_16": {
+      "gained_mixed": 87,
+      "lost_mixed": 15,
+      "delta_fraction": 0.0703125
+    },
+    "independent_8_to_independent_16": {
+      "gained_mixed": 67,
+      "lost_mixed": 24,
+      "delta_fraction": 0.0419921875
+    }
+  }
+}

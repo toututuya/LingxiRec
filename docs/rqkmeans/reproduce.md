@@ -24,8 +24,11 @@ python -m lingxirec.rqkmeans.sft --seed 42
 python -m lingxirec.rqkmeans.export_audit --seed 42 --device cpu
 python -m lingxirec.rqkmeans.report sft
 python -m lingxirec.rqkmeans.grpo --seed 42
+python -m lingxirec.rqkmeans.rollout_audit
 python -m lingxirec.rqkmeans.report grpo
 ```
+
+候选生成诊断固定 seed 42 的 SFT 权重，在同样的 1,024 条训练交互上交叉比较独立采样和作者式束采样，每组 8 或 16 个商品，记录每组不同商品数和奖惩有差异的请求比例。
 
 正式测试预先指定 seed 42 的 SFT 及其 GRPO 分支。其他种子复用相同码表、样本、优化器配置和验证选模规则，用于估计训练随机性。资源允许时依次执行 `python -m lingxirec.rqkmeans.sft --seed 43`、`python -m lingxirec.rqkmeans.sft --seed 44`，然后重新运行报告命令聚合验证结果。
 

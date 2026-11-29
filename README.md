@@ -1,6 +1,6 @@
 # LingxiRec · 灵犀推荐
 
-给定用户按时间排列的购买历史，预测下一件商品。LingxiRec 在 Amazon Reviews 2018 的 Industrial and Scientific 品类上，沿用作者码表的模型把商品表示为三个有顺序的 token，也就是语义 ID（SID）。Qwen 逐个生成商品 token，再把候选 SID 映射回可推荐的商品。[模型架构与源码导读](docs/architecture.md) · [正式实验报告](docs/industrial-continuation.md)
+给定用户按时间排列的购买历史，预测下一件商品。实验使用 Amazon Reviews 2018 的 Industrial and Scientific 品类。沿用作者码表时，三个有序 token 构成一件商品的语义 ID（SID）。Qwen 逐个生成商品 token，再把候选 SID 映射回可推荐的商品。[模型架构与源码导读](docs/architecture.md) · [正式实验报告](docs/industrial-continuation.md)
 
 ![LingxiRec 架构。历史商品 SID 分别进入 Qwen 生成器与定向转移模型，两路各出 50 个 SID，经等权融合后按训练期频次映射为真实商品。](docs/figures/lingxirec.png)
 
@@ -15,6 +15,8 @@
 | 文本 RQ-KMeans | 固定目录文本向量 | 量化收敛、码表利用、碰撞、可表示商品数 |
 | 新 SID 多轮 SFT | 通用 Qwen，重新初始化所有商品 token | 每轮对 4,532 条验证交互做 50 路约束生成，用商品 NDCG@10 选模 |
 | 新 SID GRPO | 上一行选出的最优 SFT | 对照每请求八次采样的奖励覆盖与验证商品 NDCG@10 |
+
+新码表的消歧版 SFT 在第 4 轮达到最佳验证商品 NDCG@10（0.11234），完成第 7 轮后早停。四个生成模型用同一解码器重新评测全部 4,533 个测试请求。新 SFT 的真实商品 Top 10 命中 **649** 次（14.32%，NDCG@10 0.10068），相同父模型加 GRPO 后命中 **616** 次（13.59%，0.09870）。作者公开检查点和原 SID 最佳 SFT 分别命中 638、644 次。作者检查点的商品 NDCG@10 为 0.10094。[六种方法的正式对照](docs/rqkmeans/final_report.md) · [SFT 逐轮曲线](docs/rqkmeans/sft_convergence.md) · [GRPO 为何没有改善](docs/rqkmeans/grpo_analysis.md)
 
 [本轮复现命令](docs/rqkmeans/reproduce.md) · [OneRec 与 MiniOneRec 的方法差异](docs/rqkmeans/upstream_research.md)
 

@@ -62,7 +62,11 @@ def sft_report():
     import matplotlib.pyplot as plt
 
     directory = RESULTS / "sft"
-    summaries = [read(path) for path in sorted(directory.glob("seed_*.json"))]
+    summaries = [
+        read(path)
+        for path in sorted(directory.glob("seed_*.json"))
+        if path.stem.removeprefix("seed_").isdecimal()
+    ]
     if not summaries:
         raise ValueError("Complete a formal validation-selected SFT run before generating learning curves")
     history = [row for summary in summaries for row in summary["history"]]
@@ -133,7 +137,7 @@ def sft_report():
                     f"{gpu['device'].replace('NVIDIA GeForce ', '')} {np.median([x['gpus'][i]['utilization_pct'] for x in samples]):.0f}%"
                     for i, gpu in enumerate(samples[0]["gpus"])
                 )
-                note += f"本项目释放两张卡时，正式评测结束后的采样显示其他作业的 GPU 利用率中位数为 {load_text}。本轮将共享计算资源用于主种子、GRPO 和完整测试，附加种子 43、44 延后。（详见种子可用性记录）"
+                note += f"本项目的正式评测结束并释放 GPU 后，共享 GPU 利用率中位数为 {load_text}。追加的两次完整 SFT（种子 43、44）因此延后。"
 
     text = "\n".join(table) + "\n\n" + note + "\n\n各验证指标各自达到极值的轮次如下。\n\n" + "\n".join(peaks)
     markdown(
@@ -159,6 +163,8 @@ Seed 42 在第 {best["epoch"]} 轮取得最佳验证商品 NDCG@10。该轮训�
 
 [每轮 NLL、梯度范数、学习率、耗时与商品指标](../../results/rqkmeans/sft/training_history.csv) · [种子 42 汇总和模型哈希](../../results/rqkmeans/sft/seed_42.json)
 """
+    if (directory / "seed_availability.json").exists():
+        doc += "\n[附加训练种子的资源记录](../../results/rqkmeans/sft/seed_availability.json)\n"
     audit_path = directory / "export_audit_seed_42.json"
     if audit_path.exists():
         audit = read(audit_path)
@@ -203,6 +209,40 @@ def grpo_report():
 {total:,} 个训练请求组中有 {active:,} 个具有非零奖励差异（{active / total:.2%}）。这些组可以提供目标相关的相对偏好梯度。{breakdown}全中和全未中都会使组内奖励方差为零。{rates}验证商品 NDCG@10 从父模型的 {parent["product_ndcg10"]:.5f} 到最佳 GRPO 第 {best["epoch"]} 轮的 {best["product_ndcg10"]:.5f}，差值为 {best["product_ndcg10"] - parent["product_ndcg10"]:+.5f}。依照训练前确定的 0.0001 改善门槛，最终选择 {s["selected_stage"].upper()}。这一轮只采用表中所述奖励函数。
 
 [偏好训练逐轮统计](../../results/rqkmeans/grpo/seed_42_history.csv) · [参考模型和导出哈希](../../results/rqkmeans/grpo/seed_42.json)
+"""
+    text += f"""
+## 与 MiniOneRec 论文和作者代码对照
+
+MiniOneRec 在 Industrial 的主表报告 HR@10 为 0.1586、NDCG@10 为 0.1167。Table 1 对照不同推荐系统，缺少同一个 SFT 父模型在 GRPO 前后的成对行。图 4(b) 专门固定其他设置、改变训练候选的生成方法，16 束的完整模型优于普通 Top-k 采样和过采样去重。图 4(a) 的最佳方案在 SFT 和 RL 都保留语言与 SID 对齐。原始快手 OneRec 的偏好阶段则采用 DPO，本文对照的 GRPO 来自 MiniOneRec。[MiniOneRec §4、Table 1、§5.5](https://arxiv.org/html/2510.24431v1) · [OneRec](https://arxiv.org/abs/2502.18965)
+
+| 设置 | MiniOneRec 公开 Industrial 脚本 | 本轮 LingxiRec |
+| --- | --- | --- |
+| 训练候选 | 约束束采样，16 束。Transformers 配置启用 `do_sample=True` | 每请求独立有放回采样 8 条合法 SID。验证和测试的排名使用 50 路确定性束搜索 |
+| RL 训练任务 | 购买历史预测、商品标题及购买历史标题到 SID 的对齐 | 历史预测下一商品。标题对齐仅用于 SFT |
+| 策略更新 | 学习率 0.00001，公开 RL 入口使用完整模型 | 学习率 0.00005，只更新最后一个 MLP 下投影的 LoRA |
+| 参考约束 | β=0.001，启用参考模型同步，按生成 token 估计 KL | β=0.01，参考模型固定，在已访问前缀的合法 token 分布上计算精确 KL |
+
+两边的参数范围和 KL 定义不同，单看 β 的倍数无法判定约束谁强。训练时本项目两轮的平均 KL 分别为 {first["mean_kl"]:.5f}、{last["mean_kl"]:.5f}，验证目标 SID 的 NLL 分别为 {first["sid_nll"]:.5f}、{last["sid_nll"]:.5f}。大部分请求的组内奖励相同，学习率、可训练参数范围和辅助任务各自对验证排名的贡献仍需单变量训练对照。[作者启动脚本](https://github.com/AkaliKong/MiniOneRec/blob/0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1/rl.sh) · [作者训练任务](https://github.com/AkaliKong/MiniOneRec/blob/0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1/rl.py) · [作者束采样实现](https://github.com/AkaliKong/MiniOneRec/blob/0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1/minionerec_trainer.py)
+"""
+    diagnostic = RESULTS / "grpo/rollout_diagnostic.json"
+    if diagnostic.exists():
+        a = read(diagnostic)
+        if a["sft_parent_sha256"] != s["parent"] or a["split"] != "train" or a["train_updates"] != 0:
+            raise ValueError("Rollout audit must use the same frozen SFT on training requests only")
+        text += f"""
+## 同一个 SFT 怎样生成有区别的候选
+
+从 {a["population"]:,} 条训练交互中固定随机抽取 {a["requests"]:,} 条（种子 {a["audit_seed"]}）。四种设置使用相同请求和父模型，无权重更新。每个请求只有一个评价目标，只要组里既有命中也有未命中，其奖励就有差异。下表的单位是训练请求组。
+
+| 生成方式 | 每组候选 | 平均不同商品 | 全未中组 | 全中组 | 有奖惩差异的组 | 有效比例 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+"""
+        for key, g in a["groups"].items():
+            name = "独立有放回采样" if key.startswith("independent") else "作者式约束束采样"
+            text += f"| {name} | {g['width']} | {g['mean_distinct_products']:.2f} | {g['all_miss_groups']} | {g['all_hit_groups']} | {g['mixed_groups']} | {g['mixed_fraction']:.2%} |\n"
+        pair = a["paired_changes"]["independent_8_to_sampled_beam_8"]
+        text += f"""
+固定每组 8 个候选，切换到束采样后，有 {pair["gained_mixed"]} 个请求新获得相对偏好信号，有 {pair["lost_mixed"]} 个请求失去该信号，净变化为 {pair["delta_fraction"] * 100:+.2f} 个百分点。两个生成器分别沿用训练策略的合法 token 归一化和作者式束采样的全词表路径打分。例如，某个商品前缀只剩一个合法 token 时，训练采样给它概率 1，正式束搜索仍会按模型在全词表赋给它的概率计分。这里检验的是整套候选生成方式对奖励覆盖的影响。商品排名能否随之提升，仍需从同一 SFT 开始训练，在验证集上比较。[配对诊断与样本指纹](../../results/rqkmeans/grpo/rollout_diagnostic.json) · [复现代码](../../lingxirec/rqkmeans/rollout_audit.py)
 """
     markdown(DOCS / "grpo_analysis.md", text)
     markdown(
