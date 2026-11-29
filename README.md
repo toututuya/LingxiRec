@@ -1,24 +1,60 @@
 # LingxiRec · 灵犀推荐
 
-LingxiRec 在 Amazon Industrial 上复测 MiniOneRec 作者的公开检查点，并从通用 Qwen2.5-1.5B-Instruct 独立训练生成式推荐模型。作者模型、原 SFT、GRPO 和第二轮 SFT 使用同一份商品语义 ID（SID）码表、同一批 4,533 条测试交互和相同的确定性 50 束解码。
+给定用户按时间排列的购买历史，预测下一件商品。LingxiRec 在 Amazon Reviews 2018 的 Industrial and Scientific 品类上，把商品表示为三个有顺序的 token，也就是语义 ID（SID）。Qwen 逐个生成这三个 token，再把候选 SID 映射回可推荐的商品。[模型架构与源码导读](docs/architecture.md) · [正式实验报告](docs/industrial-continuation.md)
 
-**新纯生成器的真实商品 Top 10 命中从 338 次提高到 642 次，验证集选定的生成器与定向转移等权融合命中 650 次。** 作者公开模型在相同请求上命中 633 次。融合相对作者的商品 HR@10 高 0.375 个百分点，NDCG@10 高 0.00283。两项差值的用户配对 95% 区间均包含零。新纯生成器相对原 SFT 的商品 HR@10 高 6.71 个百分点，95% 区间为 [5.70, 7.72] 个百分点。[第二轮完整实验报告](docs/industrial-continuation.md) · [正式测试与配对统计](results/industrial-hybrid-test.json)
+![LingxiRec 架构。历史商品 SID 分别进入 Qwen 生成器与定向转移模型，两路各出 50 个 SID，经等权融合后按训练期频次映射为真实商品。](docs/figures/lingxirec.png)
 
-| 方法 | SID 命中 | SID HR@10 | SID NDCG@10 | 真实商品命中 | 商品 HR@10 | 商品 NDCG@10 |
-|---|---:|---:|---:|---:|---:|---:|
-| 作者公开检查点 | 714 | 15.75% | 0.11720 | 633 | 13.96% | 0.10032 |
-| 原独立 SFT | 421 | 9.29% | 0.06848 | 338 | 7.46% | 0.05121 |
-| 原 SFT + GRPO | 420 | 9.27% | 0.06695 | 336 | 7.41% | 0.04983 |
-| 新纯生成器 | 722 | 15.93% | 0.11608 | 642 | 14.16% | 0.09921 |
-| 定向转移 | 638 | 14.07% | 0.10880 | 557 | 12.29% | 0.09166 |
-| 生成 + 定向转移，各占 50% | **729** | **16.08%** | **0.12015** | **650** | **14.34%** | **0.10315** |
-| 一阶商品转移 | — | — | — | 566 | 12.49% | 0.09671 |
-| 训练期热门 | — | — | — | 257 | 5.67% | 0.04112 |
+## 一次购买历史怎样变成商品推荐
 
-3,686 件商品共享 3,670 个 SID。15 个 SID 各对应多件商品，我们在每组按训练期频次选一件具体商品。作者公开检查点 Top 10 的 714 次 SID 命中中，有 81 次映射到了同码的另一件商品。表中各套 SID 排名在六个截止位的指标均用作者原版 `calc.py` 复核。[公开检查点复测](README.zh-CN.md) · [评测代码](industrial.py) · [固定版本数据](prepare_data.py)
+| 步骤 | 模型做什么 |
+| --- | --- |
+| 准备历史 | 读取当前请求已有的最近购买记录，按先后顺序拼接商品 SID。训练、验证和测试沿用同一份商品码表 |
+| 生成候选 | Qwen2.5-1.5B-Instruct 读取提示词，自回归生成下一件商品的 SID。每一步只允许扩展目录中存在的前缀，确定性束搜索保留 50 个候选 |
+| 补充行为信号 | 用训练记录估计从历史 SID 转移到目标 SID 的概率，近期购买权重更高。这条路径独立给出 50 个候选 |
+| 融合与解码 | 验证集选出生成、转移各 50% 的权重。按倒数名次融合后保留 50 个 SID，映射为具体商品，取前 10 个评测 |
 
-本项目基于 Xiaoyu Kong 等作者的 MiniOneRec。上游提供模型、SID 构建、SFT 与 GRPO 训练代码及原版计分器。此仓库以提交 `0cbd94d` 的代码快照为起点，数据与权重按固定版本另行获取。[上游原始说明](README.upstream.md) · [上游提交和完整历史](https://github.com/AkaliKong/MiniOneRec/commit/0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1) · [代码许可证](LICENSE)
+3,686 件商品对应 3,670 个不同的 SID，其中 15 个 SID 各有多件商品。遇到同码时选训练目标中出现最多的商品，频次相同选较小的商品 ID。这个细节会改变命中结果，项目同时报告“码猜对了”和“商品找对了”。[映射与计分实现](industrial.py)
 
-第一轮 SFT 沿用作者的三个监督任务，使用 79,834 条样本，更新 15.44 亿个参数。GRPO 按每条训练交互的实际下一商品给奖励，在线采样 290,072 个候选，用 LoRA 更新最后一层 MLP 输出投影。两阶段均按验证集选检查点。[SFT 设计与源码差异](docs/industrial-sft.md) · [GRPO 训练和测试](docs/industrial-grpo.md)
+## 哪个训练步骤带来了改善
 
-第一轮 GRPO 相对 SFT 的商品 HR@10 差值为 −0.044 个百分点，95% 区间为 [−0.266, +0.172] 个百分点。NDCG@10 差值为 −0.00137，区间为 [−0.00229, −0.00051]。第二轮从原独立 SFT 继续训练 4 轮，验证 SID NLL 选中第 3 轮，再用 4,532 条验证交互从 15 种组合中选定融合权重。[第一轮配对统计](results/industrial-training-comparison.json) · [第二轮训练清单](results/industrial-sid-sft-training.json) · [验证权重](results/industrial-hybrid-selection.json)
+从通用 Qwen 开始，第一轮全参数 SFT 学习历史到下一商品、商品码和标题双向对齐、历史到下一标题三个任务。随后从同一个 SFT 检查点分别做了两项实验。一项用 GRPO 在训练时采样合法 SID，与该行目标比较后计算奖励。另一项改用正式推理提示，给全部 28 个解码层加 LoRA，同时更新 560 个商品 token 的共享输入输出嵌入。最终方案的生成器来自第二项实验。[第一轮 SFT](docs/industrial-sft.md) · [GRPO 分支](docs/industrial-grpo.md) · [第二轮 SFT](docs/industrial-continuation.md)
+
+| 4,533 条测试交互，逐请求一个目标 | SID 命中@10 | 真实商品命中@10 | 商品 HR@10 | 商品 NDCG@10 |
+| --- | ---: | ---: | ---: | ---: |
+| 训练期热门商品 | — | 257 | 5.67% | 0.04112 |
+| MiniOneRec 作者公开检查点，同协议复测 | 714 | 633 | 13.96% | 0.10032 |
+| 第一轮独立 SFT | 421 | 338 | 7.46% | 0.05121 |
+| 第一轮 SFT → GRPO | 420 | 336 | 7.41% | 0.04983 |
+| 第二轮 SFT，纯生成器 | 722 | 642 | 14.16% | 0.09921 |
+| 定向转移 | 638 | 557 | 12.29% | 0.09166 |
+| 第二轮生成器 + 定向转移 | **729** | **650** | **14.34%** | **0.10315** |
+
+第二轮纯生成器比第一轮多找对 **304 件次**。加入转移后比作者检查点多命中 17 次，商品 HR@10 差值为 +0.375 个百分点，用户配对 95% 区间为 [−0.375, +1.069] 个百分点。这次单种子实验能说明相对自身 SFT 的改进，尚不足以确认相对作者模型的优势。[测试明细与配对区间](results/industrial-hybrid-test.json)
+
+## 怎样运行
+
+以下从仓库根目录执行。只想先弄清评测时，安装轻量依赖即可用构造的碰撞码表验证商品计分，无需下载模型。
+
+```bash
+python -m pip install filelock
+python -m unittest -v test_industrial.IndustrialScoringTest tests.test_prepare_data
+```
+
+**复测作者检查点**需要可用的 CUDA PyTorch 和推理依赖。准备脚本会下载固定版本的数据、码表和权重并校验。结果写入 `runs/industrial-test/metrics.json`。[实测环境和安装命令](README.zh-CN.md)
+
+```bash
+python prepare_data.py
+python industrial.py fetch
+python industrial.py run --split test --batch-size 8 --beams 50 --verify-upstream
+```
+
+**复现本项目最佳方案**时，先准备通用 Qwen 并完成第一轮 SFT，再进行第二轮 SFT、验证选权重和测试。两轮的训练产物分别位于 `runs/industrial-sft/best`、`runs/industrial-sid-sft/best`。已备齐预测和冻结选择的 Atlas 工作区可用 `python industrial_hybrid.py test` 重新计分。[第一轮逐步命令](docs/industrial-sft.md) · [第二轮训练、融合与复测命令](docs/industrial-continuation.md)
+
+| 查找内容 | 实现与配置 |
+| --- | --- |
+| 数据、提示词和码表 | [版本与哈希](prepare_data.py) · [作者任务模板](data.py) |
+| 监督训练、可训练参数与回答掩码 | [第一轮训练](train_industrial.py) · [第二轮训练](train_sid_sft.py) · [模型与损失](industrial_sid_model.py) |
+| 目录约束解码、训练期行为和融合 | [束搜索](evaluate.py) · [行为模型](industrial_neighborhood.py) · [验证选择与正式计分](industrial_hybrid.py) |
+| 复核模型与结果 | [原生生成指标](results/industrial-sid-sft-test.json) · [融合权重](results/industrial-hybrid-selection.json) · [训练配置](config/industrial_sid_sft.json) |
+
+LingxiRec 基于 MiniOneRec 作者代码快照 `0cbd94d`，复用商品码表、数据模板、目录约束解码和 SID 计分器。项目新增单卡训练、共享商品嵌入适配、行为融合和真实商品对照评测。上游说明和许可证随仓库保留。[MiniOneRec 源码快照](https://github.com/AkaliKong/MiniOneRec/tree/0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1) · [上游原始 README](README.upstream.md) · [许可证](LICENSE)
