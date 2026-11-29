@@ -4,6 +4,20 @@
 
 ![LingxiRec 架构。历史商品 SID 分别进入 Qwen 生成器与定向转移模型，两路各出 50 个 SID，经等权融合后按训练期频次映射为真实商品。](docs/figures/lingxirec.png)
 
+## 新实验 · 用商品文本构建自己的 SID
+
+作者公开模型和 LingxiRec 的前两轮 SFT、原 GRPO、行为融合都使用 MiniOneRec 发布的三层码表。本分支另外从商品文本向量拟合 RQ-KMeans。主实验 3 × 256 只区分出 2,781 个 SID，1,422 件商品发生碰撞，因此在训练语言模型前停止。真正增加一层量化后仍有 981 件商品同码。独立的消歧实验在三个语义 token 后附加组内编号，能唯一解出全部 3,686 件商品。[码表分布与验证消融](docs/rqkmeans/sid_construction.md)
+
+| 实验 | 模型起点 | 选择或比较依据 |
+| --- | --- | --- |
+| MiniOneRec 作者复测 | 作者码表与公开检查点 | 同一测试集的 SID 和真实商品排名 |
+| LingxiRec 原 SID | 通用 Qwen、独立 SFT，再做 LoRA SFT 或 GRPO | 原有验证记录、商品级测试和行为融合 |
+| 文本 RQ-KMeans | 固定目录文本向量 | 量化收敛、码表利用、碰撞、可表示商品数 |
+| 新 SID 多轮 SFT | 通用 Qwen，重新初始化所有商品 token | 每轮对 4,532 条验证交互做 50 路约束生成，用商品 NDCG@10 选模 |
+| 新 SID GRPO | 上一行选出的最优 SFT | 对照每请求八次采样的奖励覆盖与验证商品 NDCG@10 |
+
+[本轮复现命令](docs/rqkmeans/reproduce.md) · [OneRec 与 MiniOneRec 的方法差异](docs/rqkmeans/upstream_research.md)
+
 ## 一次购买历史怎样变成商品推荐
 
 | 步骤 | 模型做什么 |

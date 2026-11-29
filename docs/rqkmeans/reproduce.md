@@ -1,0 +1,36 @@
+# 复现新 SID 实验
+
+从仓库根目录执行。正式运行采用 Python 3.12、PyTorch 2.7.1、Transformers 4.57.1，以及一张支持 BF16 的 GPU。使用前先按机器状态选择空闲 GPU。量化使用 FP64，SFT 和 GRPO 使用 BF16 骨干。已有本地资产时可设置 `HF_HUB_OFFLINE=1`。[依赖](../../requirements.txt) · [冻结训练配置](../../configs/rqkmeans.json)
+
+```bash
+python -m pip install -r requirements.txt
+python -m lingxirec prepare
+python -c "from lingxirec.data.packing import fetch_base; fetch_base()"
+export CUDA_DEVICE_ORDER=PCI_BUS_ID
+export CUDA_VISIBLE_DEVICES=1
+python -m lingxirec.rqkmeans.quantize --device cuda
+python -m lingxirec.rqkmeans.collisions --device cuda
+python -m lingxirec.rqkmeans.compare ablation
+python -m lingxirec.rqkmeans.report quantization
+python -m lingxirec.rqkmeans.dataset
+python -m unittest discover -s tests
+```
+
+前三层正式码表写入 `artifacts/rqkmeans/item_to_sid.json`，每层中心、全部初始化的收敛记录和重建残差保存在同一目录。两个第四 token 实验分别写入 `ablations/four_level`、`ablations/collision_suffix`。下游映射哈希由 `downstream_design.json` 固定。训练和验证读取各自原始商品 ID 重建历史和目标。
+
+```bash
+python -m lingxirec.rqkmeans.sft --seed 42 --smoke
+python -m lingxirec.rqkmeans.sft --seed 42
+python -m lingxirec.rqkmeans.report sft
+python -m lingxirec.rqkmeans.grpo --seed 42
+python -m lingxirec.rqkmeans.report grpo
+```
+
+中断后重新执行相同命令会恢复最新的模型、优化器、调度器与随机状态。两项训练都在每 50 个批次以及验证前保存进度，并按轮保存检查点。训练、验证、导出与逐请求预测均位于 `runs/rqkmeans/`。测试前，评测命令会核验两项正式检查点及其父子关系，写入冻结选择，再打开测试交互。作者与原 LingxiRec 最佳 SFT 的 50 路预测来自同一工作区的既有实验，逐一校验预测哈希、请求身份和历史计分。如果在新工作区复现，须先依照原实验步骤生成这两份预测。[作者检查点](../author-checkpoint.md) · [原 SID 最佳 SFT](../industrial-continuation.md)
+
+```bash
+python -m lingxirec.rqkmeans.compare final --seed 42
+python -m lingxirec.rqkmeans.report all
+```
+
+`results/rqkmeans/` 只导出聚类统计、聚合指标及学习曲线。原始数据、逐请求结果、中心、残差、模型与优化器检查点保存在实验机器。目录中的商品标题均来自固定目录，完整交互分母为训练 36,259、验证 4,532、测试 4,533。
