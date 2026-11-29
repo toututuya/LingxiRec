@@ -16,7 +16,7 @@ from lingxirec.data.prepare import FILES, NAME
 from lingxirec.io import digest, write_json
 from lingxirec.paths import DATA, VENDOR
 from lingxirec.rqkmeans.quantize import ART, RUN
-from vendor.minionerec.data import EvalSidDataset, SidItemFeatDataset, Tokenizer
+from vendor.minionerec.data import BaseDataset, EvalSidDataset, SidItemFeatDataset
 
 
 def mapping():
@@ -63,6 +63,27 @@ def remap(split, dest, old, new):
     if count != {"train": 36259, "valid": 4532, "test": 4533}[split]:
         raise ValueError("Unexpected interaction count")
     return count
+
+
+class CatalogAlignment(SidItemFeatDataset):
+    """Reuse upstream prompt/label encoding while retaining the two examples for each product."""
+
+    def __init__(self, metadata, catalog, tokenizer, **settings):
+        BaseDataset.__init__(self, tokenizer=tokenizer, **settings)
+        products = json.loads(metadata.read_text(encoding="utf8"))
+        self.data = []
+        for item in sorted(catalog):
+            title = products[str(item)]["title"]
+            if not title.strip():
+                raise ValueError(f"Missing title for {item}")
+            sid = "".join(catalog[item])
+            self.data.extend(
+                [
+                    {"task": "sid2title", "input": sid, "output": title},
+                    {"task": "title2sid", "input": title, "output": sid},
+                ]
+            )
+        self.get_inputs()
 
 
 def prepare(split):
@@ -118,26 +139,7 @@ def prepare(split):
             if split == "train":
                 # Keep both directions for every product, including the few identical titles.
                 metadata = DATA / "index" / f"{NAME}.item.json"
-                ds = SidItemFeatDataset(
-                    str(metadata),
-                    str(ART / design["mapping_relative_to_artifacts"]),
-                    tokenizer=None,
-                    **common,
-                )
-                ds.data = []
-                for item in sorted(catalog):
-                    title = ds.item_feat[str(item)]["title"]
-                    sid = "".join(catalog[item])
-                    if not title.strip():
-                        raise ValueError(f"Missing product title for {item}")
-                    ds.data.extend(
-                        [
-                            {"task": "sid2title", "input": sid, "output": title},
-                            {"task": "title2sid", "input": title, "output": sid},
-                        ]
-                    )
-                ds.tokenizer = Tokenizer(tokenizer)
-                ds.get_inputs()
+                ds = CatalogAlignment(metadata, catalog, tokenizer, **common)
                 components.append(("catalog_alignment", ds))
             packed = write_split(tmp / f"{split}.npz", components)
             meta = {
