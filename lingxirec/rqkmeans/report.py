@@ -152,6 +152,10 @@ Seed 42 在第 {best["epoch"]} 轮取得最佳验证商品 NDCG@10。该轮训�
     if audit_path.exists():
         audit = read(audit_path)
         doc += f"\n从八条固定验证请求比较未合并适配器和实际存盘部署模型，{audit['answer_positions']} 个响应位置的全词表 logits 平均绝对差为 {audit['logit_mean_abs']:.5f}，最大绝对差为 {audit['logit_max_abs']:.5f}，Top-1 一致率为 {audit['top1_agreement']:.2%}。部署后的输入输出 SID 行逐元素一致。此项对照使用 {audit['device']} 上的 BF16 前向。[实测文件](../../results/rqkmeans/sft/export_audit_seed_42.json)\n"
+    recovery_path = directory / "recovery_seed_42.json"
+    if recovery_path.exists():
+        incident = read(recovery_path)
+        doc += f"\nSeed 42 在第 {incident['epoch']} 轮遇到进程段错误。核验参数、优化器和随机状态后，从已落盘的全局第 {incident['global_optimizer_updates']:,} 次更新恢复，继续处理本轮第 {incident['next_update_in_epoch']} 个批次。前五轮验证记录保留，恢复时沿用原训练配置与同一张显卡。退出的底层原因未能从账户可读日志确定。[真实断点指纹](../../results/rqkmeans/sft/recovery_seed_42.json)\n"
     markdown(DOCS / "sft_convergence.md", doc)
 
 
