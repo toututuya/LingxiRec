@@ -124,6 +124,17 @@ def sft_report():
             note += f"各自选中轮的 {label} 为 {np.mean(vals):.5f} ± {np.std(vals, ddof=1):.5f}（均值 ± 样本标准差）。"
     else:
         note += "训练种子方差仍未知。"
+        capacity_path = directory / "seed_availability.json"
+        if capacity_path.exists():
+            capacity = read(capacity_path)
+            if capacity["additional_seeds"] == "deferred":
+                samples = capacity["after_official_evaluation"]
+                load_text = "、".join(
+                    f"{gpu['device'].replace('NVIDIA GeForce ', '')} {np.median([x['gpus'][i]['utilization_pct'] for x in samples]):.0f}%"
+                    for i, gpu in enumerate(samples[0]["gpus"])
+                )
+                note += f"本项目释放两张卡时，正式评测结束后的采样显示其他作业的 GPU 利用率中位数为 {load_text}。本轮将共享计算资源用于主种子、GRPO 和完整测试，附加种子 43、44 延后。（详见种子可用性记录）"
+
     text = "\n".join(table) + "\n\n" + note + "\n\n各验证指标各自达到极值的轮次如下。\n\n" + "\n".join(peaks)
     markdown(
         directory / "summary.md",
@@ -173,13 +184,23 @@ def grpo_report():
     best = s["selected"]
     total = sum(r["prompts"] for r in s["history"])
     active = sum(r["active_groups"] for r in s["history"])
+    breakdown = (
+        "。".join(
+            f"第 {r['epoch']} 轮有 {r['prompts'] - r['groups_with_hit']:,} 组八次都未命中，另有 {r['groups_with_hit'] - r['active_groups']:,} 组八次全中"
+            for r in s["history"]
+        )
+        + "。"
+    )
+    first, last = s["history"][0], s["history"][-1]
+    rates = f"从首轮到末轮，采样命中率由 {first['sample_hits'] / first['completions']:.2%} 变为 {last['sample_hits'] / last['completions']:.2%}，有效组占比由 {first['active_fraction']:.2%} 变为 {last['active_fraction']:.2%}。"
+
     text = f"""# GRPO 的奖励覆盖与验证效果
 
 父模型为 seed 42 的第 {parent["epoch"]} 轮 SFT。冻结参考模型，每个训练请求在线按目录 trie 采样八个完整 SID。奖励只与该行目标比较。命中项得 1，组里有命中时按 rollout 策略概率排序给其余项施加折扣惩罚，整组都未命中时奖励为零。同组奖励减去均值、除以标准差，形成优势。每组样本用于两次裁剪策略更新，并计算当前策略对冻结 SFT 在合法 token 上的精确 KL。只训练最后一个解码层 MLP 下投影的 LoRA 参数。
 
 {chr(10).join(rows)}
 
-{total:,} 个训练请求组中有 {active:,} 个具有非零奖励差异（{active / total:.2%}）。这些组可以提供目标相关的相对偏好梯度。验证商品 NDCG@10 从父模型的 {parent["product_ndcg10"]:.5f} 到最佳 GRPO 第 {best["epoch"]} 轮的 {best["product_ndcg10"]:.5f}，差值为 {best["product_ndcg10"] - parent["product_ndcg10"]:+.5f}。依照训练前确定的 0.0001 改善门槛，最终选择 {s["selected_stage"].upper()}。这一轮只采用表中所述奖励函数。
+{total:,} 个训练请求组中有 {active:,} 个具有非零奖励差异（{active / total:.2%}）。这些组可以提供目标相关的相对偏好梯度。{breakdown}全中和全未中都会使组内奖励方差为零。{rates}验证商品 NDCG@10 从父模型的 {parent["product_ndcg10"]:.5f} 到最佳 GRPO 第 {best["epoch"]} 轮的 {best["product_ndcg10"]:.5f}，差值为 {best["product_ndcg10"] - parent["product_ndcg10"]:+.5f}。依照训练前确定的 0.0001 改善门槛，最终选择 {s["selected_stage"].upper()}。这一轮只采用表中所述奖励函数。
 
 [偏好训练逐轮统计](../../results/rqkmeans/grpo/seed_42_history.csv) · [参考模型和导出哈希](../../results/rqkmeans/grpo/seed_42.json)
 """
